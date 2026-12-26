@@ -24,7 +24,7 @@ Requirements: Android 7.0 (API 24) or newer.
 You need JDK 17 and the Android SDK (API 36 / build-tools 36.0.0).
 
 ```bash
-git clone https://github.com/<owner>/noted.git
+git clone https://github.com/ourdom13-lgtm/noted.git
 cd noted
 echo "sdk.dir=$HOME/Android/Sdk" > local.properties   # or set ANDROID_HOME
 ./gradlew assembleRelease
