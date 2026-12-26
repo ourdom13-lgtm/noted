@@ -1,6 +1,6 @@
 # Roadmap
 
-Current release: **v1.1.0** (`com.noted.app`, minSdk 24, targetSdk 36). See
+Current release: **v1.2.0** (`com.noted.app`, minSdk 24, targetSdk 36). See
 [CHANGELOG.md](CHANGELOG.md) for what shipped and when.
 
 ## Where the app stands today
@@ -22,11 +22,14 @@ no widget, no tablet layout, no localisation, no Play-ready signing.
 
 ---
 
-## Shipped in v1.1.0
+## Shipped
 
-Tier 1 items 1 (smaller APK), 3 (trash auto-empties after 30 days) and 6 (tests
-block releases, Lint runs in CI), the pre-import snapshot + undo, and a motion
-pass over the tab switch, screen transitions, card placement and the bottom dock.
+- **v1.1.0** — Tier 1 items 1 (smaller APK), 3 (trash auto-empties after 30 days)
+  and 6 (tests block releases, Lint runs in CI), the pre-import snapshot + undo,
+  and a motion pass over the tab switch, screen transitions, card placement and
+  the bottom dock.
+- **v1.2.0** — Tier 2 item 7: reminders with a notification, Today / Next 7 days
+  filters, boot re-arming, plus 8 new unit tests for the date maths.
 
 ## Tier 1 — quick wins (half a day each, low risk)
 
@@ -50,7 +53,7 @@ pass over the tab switch, screen transitions, card placement and the bottom dock
 
 ## Tier 2 — features people will actually notice (2–4 days each)
 
-7. **Reminders / due dates.** A date row on a note, `AlarmManager` or
+~~7. **Reminders / due dates.** A date row on a note, `AlarmManager` or
    `WorkManager` to fire a notification, and a "Today" shelf. This is the single
    most requested feature in every notes app, and it is offline-friendly.
    Extra work: `POST_NOTIFICATIONS` runtime permission on Android 13+, boot
@@ -68,7 +71,7 @@ pass over the tab switch, screen transitions, card placement and the bottom dock
     today, so step one is extracting ~300 strings into `strings.xml`
     (`res/values-km/strings.xml` after that). Do the extraction once and any
     language becomes a translation file — and Khmer users get a notes app that
-    speaks Khmer.
+    speaks Khmer.~~
 
 ## Tier 3 — bigger bets (a week or more)
 
@@ -107,7 +110,7 @@ Everything below was picked to be built, in this order:
 | Release | Contents |
 | --- | --- |
 | v1.1.0 ✅ | Smaller APK, trash auto-empty, enforced tests, undoable restore, motion pass |
-| v1.2.0 | **Reminders / due dates** (item 7) — date row on a note, local notification, a Today shelf |
+| v1.2.0 ✅ | **Reminders / due dates** — date row on a note, local notification, Today / Next 7 days filters |
 | v1.3.0 | **App lock** (item 10) — biometric or PIN gate, optional lock for the trash only |
 | v1.4.0 | **Localisation** (item 12) — extract every hardcoded string, ship English + Khmer |
 | after that | Images/attachments (8), tags (9), widget (11), then the Tier 3 bets |

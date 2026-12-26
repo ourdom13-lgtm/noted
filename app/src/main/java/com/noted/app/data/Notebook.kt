@@ -53,6 +53,8 @@ data class Note(
     val folderId: String? = null,
     val pinned: Boolean = false,
     val favorite: Boolean = false,
+    /** When the user asked to be reminded, or null. */
+    val due: Long? = null,
     val created: Long = System.currentTimeMillis(),
     val edited: Long = created,
     val deleted: Long? = null,

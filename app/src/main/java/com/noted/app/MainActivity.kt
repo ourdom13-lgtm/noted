@@ -1,5 +1,6 @@
 package com.noted.app
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -77,15 +78,21 @@ import com.noted.app.ui.screens.FoldersScreen
 import com.noted.app.ui.screens.HomeScreen
 import com.noted.app.ui.screens.SettingsScreen
 import com.noted.app.ui.screens.Shelf
+import com.noted.app.notify.ReminderScheduler
 import com.noted.app.ui.theme.AgonAppTheme
 import com.noted.app.viewmodel.NotesModel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.serialization.Serializable
 
 class MainActivity : ComponentActivity() {
+    // Set when the app is opened by tapping a reminder notification.
+    private var pendingNoteId by mutableStateOf<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        pendingNoteId = intent?.getStringExtra(ReminderScheduler.EXTRA_NOTE)
+        ReminderScheduler.ensureChannel(this)
         setContent {
             val model: NotesModel = viewModel()
             val ready by remember(model) { derivedStateOf { model.book != null } }
@@ -103,10 +110,17 @@ class MainActivity : ComponentActivity() {
             }
             AgonAppTheme(darkTheme = dark) {
                 Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
-                    if (!ready) LoadingScreen(model) else NotebookApp(model)
+                    if (!ready) LoadingScreen(model)
+                    else NotebookApp(model, pendingNoteId) { pendingNoteId = null }
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        pendingNoteId = intent.getStringExtra(ReminderScheduler.EXTRA_NOTE)
     }
 }
 
@@ -121,8 +135,15 @@ class MainActivity : ComponentActivity() {
 )
 
 @Composable
-private fun NotebookApp(model: NotesModel) {
+private fun NotebookApp(model: NotesModel, startNoteId: String?, onStartNoteShown: () -> Unit) {
     val nav = rememberNavController()
+    // A reminder notification opens straight into its note.
+    LaunchedEffect(startNoteId) {
+        if (startNoteId != null) {
+            nav.navigate(EditorRoute(startNoteId)) { launchSingleTop = true }
+            onStartNoteShown()
+        }
+    }
     val snack = remember { SnackbarHostState() }
     LaunchedEffect(model) {
         model.notices.collectLatest { notice ->

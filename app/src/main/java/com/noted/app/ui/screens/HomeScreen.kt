@@ -37,7 +37,9 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -87,6 +89,8 @@ import com.noted.app.ui.components.SlidersGlyph
 import com.noted.app.ui.components.TrashPreview
 import com.noted.app.ui.components.ViewOptionsSheet
 import com.noted.app.ui.components.pageMargin
+import com.noted.app.data.DueFilter
+import com.noted.app.data.matchesDue
 import com.noted.app.ui.theme.folderTints
 import com.noted.app.viewmodel.NotesModel
 import kotlinx.coroutines.delay
@@ -105,14 +109,18 @@ fun HomeScreen(
     var menuId by rememberSaveable { mutableStateOf<String?>(null) }
     var viewSheet by rememberSaveable { mutableStateOf(false) }
     var emptyTrash by rememberSaveable { mutableStateOf(false) }
+    var dueFilter by rememberSaveable { mutableStateOf<DueFilter?>(null) }
     var midnight by remember { mutableLongStateOf(dayStart()) }
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
-        while (true) { delay(60000); midnight = dayStart() }
+        while (true) { delay(60000); midnight = dayStart(); now = System.currentTimeMillis() }
     }
     val gridState = rememberLazyStaggeredGridState()
     val trash = shelf == Shelf.Trash
     val options = book.options
-    val results = remember(book.notes, book.folders, shelf, folderId, query, options.sort, options.descending) {
+    val results = remember(
+        book.notes, book.folders, shelf, folderId, query, options.sort, options.descending, dueFilter, now, midnight
+    ) {
         val q = query.trim()
         val matches = book.notes.filter { note ->
             (when (shelf) {
@@ -120,9 +128,14 @@ fun HomeScreen(
                 Shelf.Favorites -> note.deleted == null && note.favorite
                 Shelf.Folder -> note.deleted == null && folderId == note.folderId
                 Shelf.Trash -> note.deleted != null
-            }) && (note.matches(q) || book.folder(note.folderId)?.name?.contains(q, true) == true)
+            }) && note.matchesDue(dueFilter, now, midnight) &&
+                (note.matches(q) || book.folder(note.folderId)?.name?.contains(q, true) == true)
         }
-        if (trash) matches.sortedByDescending { it.deleted } else matches.sortedFor(options)
+        when {
+            trash -> matches.sortedByDescending { it.deleted }
+            dueFilter != null -> matches.sortedBy { it.due ?: Long.MAX_VALUE }
+            else -> matches.sortedFor(options)
+        }
     }
     var lastOrder by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(folderId, query, options.sort, options.descending, options.grid) {
@@ -164,6 +177,10 @@ fun HomeScreen(
                         }
                     }
                 }
+            }
+            if (shelf == Shelf.All && book.notes.any { it.due != null && it.deleted == null } && !(shortWindow && showSearch)) {
+                ReminderChips(dueFilter) { filter -> dueFilter = if (dueFilter == filter) null else filter }
+                Spacer(Modifier.height(12.dp))
             }
             if (shelf == Shelf.All && onFilter != null && book.folders.isNotEmpty() && !(shortWindow && showSearch)) {
                 FilterChips(book.folders, folderId, onFilter)
@@ -297,4 +314,31 @@ private fun SearchBar(query: String, onQuery: (String) -> Unit, onClose: () -> U
         } else Spacer(Modifier.width(14.dp))
     }
     LaunchedEffect(Unit) { focus.requestFocus() }
+}
+
+@Composable
+private fun ReminderChips(selected: DueFilter?, onSelect: (DueFilter) -> Unit) {
+    val margin = pageMargin()
+    Row(Modifier.fillMaxWidth().padding(horizontal = margin), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        DueFilter.entries.forEach { filter ->
+            val active = selected == filter
+            val colors = MaterialTheme.colorScheme
+            val bg by animateColorAsState(
+                if (active) colors.primary else colors.background, tween(160), label = "Reminder fill")
+            val text by animateColorAsState(
+                if (active) colors.onPrimary else colors.onSurface, tween(160), label = "Reminder text")
+            Row(Modifier.clip(CircleShape).background(bg)
+                .border(1.dp, if (active) bg else colors.outlineVariant, CircleShape)
+                .clickable(role = Role.Tab) { onSelect(filter) }.semantics { this.selected = active }
+                .heightIn(min = 38.dp).padding(horizontal = 13.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    if (filter == DueFilter.Today) Icons.Rounded.NotificationsActive else Icons.Outlined.Alarm,
+                    null, Modifier.size(15.dp), tint = text
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(filter.label, color = text, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+            }
+        }
+    }
 }

@@ -19,6 +19,7 @@ import com.noted.app.data.Options
 import com.noted.app.data.newId
 import com.noted.app.data.starterBook
 import com.noted.app.data.validFor
+import com.noted.app.notify.ReminderScheduler
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -70,6 +71,9 @@ class NotesModel(app: Application) : AndroidViewModel(app) {
                 try {
                     val encoded = codec.encodeToString(Notebook.serializer(), snapshot)
                     store.edit { it[dataKey] = encoded }
+                    // Every save re-syncs the alarms: new reminders get scheduled,
+                    // cleared/trashed/past ones are cancelled.
+                    ReminderScheduler.sync(getApplication(), snapshot.notes)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
@@ -105,6 +109,11 @@ class NotesModel(app: Application) : AndroidViewModel(app) {
                         notifyUser(if (dropped == 1) "A note left the trash after $TRASH_KEEP_DAYS days"
                         else "$dropped notes left the trash after $TRASH_KEEP_DAYS days")
                     }
+                }
+                // Re-arm reminders on every launch: alarms can be dropped when the
+                // app is force-stopped, so this makes the schedule self-healing.
+                book?.let { fresh ->
+                    withContext(Dispatchers.IO) { ReminderScheduler.sync(getApplication(), fresh.notes) }
                 }
             } catch (e: CancellationException) {
                 throw e

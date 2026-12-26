@@ -1,8 +1,8 @@
 # Noted
 
 A calm, offline-first notes app for Android. Notes are cards on coloured paper,
-with checklists, folders, favourites, a trash bin and a set of little stickers.
-Everything is stored on the device — no account, no network, no ads.
+with checklists, reminders, folders, favourites, a trash bin and a set of little
+stickers. Everything is stored on the device — no account, no network, no ads.
 
 Built with Kotlin and Jetpack Compose.
 
@@ -14,7 +14,8 @@ Built with Kotlin and Jetpack Compose.
    "install unknown apps" for your browser or file manager.
 4. Open **Noted** from your app drawer.
 
-Requirements: Android 7.0 (API 24) or newer.
+Requirements: Android 7.0 (API 24) or newer. Reminders ask for notification
+permission the first time you set one; the app works fully without it.
 
 > Every release is signed with the same key, so newer versions install straight
 > over older ones and keep your notes.

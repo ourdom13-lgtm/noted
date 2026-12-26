@@ -2,6 +2,24 @@
 
 All notable changes to Noted. Versions follow the GitHub release tags.
 
+## v1.2.0 — reminders
+
+### Added
+- **Reminders.** The editor has a new **Remind** tool: quick presets (in an hour,
+  this evening, tomorrow morning, next week) or a custom date and time. The note
+  card shows the reminder, in red once it is overdue, and a local notification
+  opens the note when tapped.
+- **Today / Next 7 days filters** on the notes screen, so a due date is actually
+  useful: the Today filter keeps overdue notes at the top of the day.
+- Reminders survive a reboot and are re-armed on every launch, so a
+  force-stopped app does not silently lose them.
+
+### Notes
+- Notifications need the one-time Android 13+ permission; if it is denied the
+  reminder is still saved and shown in the app, it just cannot pop up.
+- Exact alarm timing needs Android 12+'s "alarms & reminders" permission. When
+  it is not granted the reminder still fires, but the system may delay it.
+
 ## v1.1.0 — lighter & safer
 
 ### Changed

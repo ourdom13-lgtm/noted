@@ -19,7 +19,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +45,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.noted.app.data.dueLabel
+import com.noted.app.data.isOverdue
 import androidx.compose.ui.unit.sp
 import com.noted.app.data.Note
 import com.noted.app.data.Paper
@@ -116,6 +120,11 @@ fun NoteCard(
         }
         Row(Modifier.fillMaxWidth().padding(start = inset, end = 7.dp, top = 3.dp, bottom = 3.dp).heightIn(min = 40.dp),
             verticalAlignment = Alignment.CenterVertically) {
+            // Reminders show even when dates are switched off in Settings.
+            note.due?.takeIf { note.deleted == null }?.let { due ->
+                DueChip(due, midnight)
+                Spacer(Modifier.width(8.dp))
+            }
             if (dates) {
                 val time = note.deleted ?: note.edited
                 Text(remember(time, midnight) { shortDate(time, midnight) }, style = MaterialTheme.typography.labelMedium,
@@ -153,4 +162,21 @@ private fun ChecklistPreview(note: Note, style: TextStyle, ink: Color, active: B
     }
     if (note.tasks.size > 5) Text("+${note.tasks.size - 5} more", style = MaterialTheme.typography.bodySmall,
         color = ink.copy(alpha = .7f), modifier = Modifier.padding(top = 5.dp))
+}
+
+@Composable
+private fun DueChip(due: Long, midnight: Long) {
+    val overdue = isOverdue(due)
+    val tone = if (overdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface.copy(alpha = .72f)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            if (overdue) Icons.Rounded.NotificationsActive else Icons.Outlined.Alarm, null,
+            Modifier.size(13.dp), tint = tone
+        )
+        Spacer(Modifier.width(4.dp))
+        Text(
+            dueLabel(due, midnight = midnight), style = MaterialTheme.typography.labelMedium,
+            color = tone, maxLines = 1, overflow = TextOverflow.Ellipsis
+        )
+    }
 }

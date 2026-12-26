@@ -1,6 +1,10 @@
 package com.noted.app.ui.screens
 
+import android.Manifest
+import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -36,6 +40,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Redo
 import androidx.compose.material.icons.automirrored.rounded.Undo
+import androidx.compose.material.icons.outlined.Alarm
+import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.outlined.CheckBox
 import androidx.compose.material.icons.outlined.EmojiEmotions
 import androidx.compose.material.icons.outlined.FavoriteBorder
@@ -86,10 +92,12 @@ import com.noted.app.EditorRoute
 import com.noted.app.data.Note
 import com.noted.app.data.Notebook
 import com.noted.app.data.Task
+import com.noted.app.data.dueLabel
 import com.noted.app.ui.components.MoreDots
 import com.noted.app.ui.components.NoteMenu
 import com.noted.app.ui.components.NotePane
 import com.noted.app.ui.components.PillButton
+import com.noted.app.ui.components.ReminderSheet
 import com.noted.app.ui.components.StickerArt
 import com.noted.app.ui.components.TaskBox
 import com.noted.app.ui.components.shareNote
@@ -121,6 +129,8 @@ fun EditorScreen(route: EditorRoute, book: Notebook, model: NotesModel, onFinish
     var autofocus by rememberSaveable { mutableStateOf(route.creating) }
     var focusTask by remember { mutableStateOf<String?>(null) }
     var formatting by rememberSaveable { mutableStateOf(false) }
+    var showReminder by rememberSaveable { mutableStateOf(false) }
+    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     var requestBody by remember { mutableStateOf(false) }
     fun startWriting() {
         scope.launch {
@@ -129,6 +139,21 @@ fun EditorScreen(route: EditorRoute, book: Notebook, model: NotesModel, onFinish
         }
     }
     fun finish() { keyboard?.hide(); focusManager.clearFocus(); onFinish() }
+    fun setDue(due: Long?) {
+        editor.update(editor.note.copy(due = due))
+        if (due == null) {
+            model.notifyUser("Reminder removed")
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            androidx.core.content.ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            // Ask now, while the user is looking at the reminder they just set.
+            askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        model.notifyUser("Reminder set for ${dueLabel(due)}")
+    }
     fun openPane(target: NotePane) { keyboard?.hide(); focusManager.clearFocus(); pane = target }
     fun addItem(after: String? = null) {
         val current = editor.note
@@ -265,10 +290,14 @@ fun EditorScreen(route: EditorRoute, book: Notebook, model: NotesModel, onFinish
                 EditorTool("Checklist", Icons.Outlined.CheckBox) { addItem() }
                 EditorTool("Sticker", Icons.Outlined.EmojiEmotions) { openPane(NotePane.Sticker) }
                 EditorTool("Color", Icons.Outlined.Palette) { openPane(NotePane.Color) }
+                EditorTool("Remind", if (note.due != null) Icons.Rounded.NotificationsActive else Icons.Outlined.Alarm) {
+                    keyboard?.hide(); focusManager.clearFocus(); showReminder = true
+                }
                 EditorTool("Share", Icons.Outlined.Share, enabled = note.hasContent) { shareNote(context, note, model) }
             }
         }
     }
+    if (showReminder) ReminderSheet(note = note, onDismiss = { showReminder = false }, onSet = { setDue(it) })
     pane?.let { active ->
         NoteMenu(note = note, book = book, model = model, initial = active, onChange = { editor.update(it) },
             onTrash = { model.moveToTrash(note.id); finish() }, onDismiss = { pane = null })
@@ -304,6 +333,6 @@ private fun RowScope.EditorTool(label: String, icon: ImageVector, enabled: Boole
         .padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Icon(icon, null, Modifier.size(23.dp), tint = tint)
-        Text(label, style = MaterialTheme.typography.labelMedium, color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
