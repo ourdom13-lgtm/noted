@@ -35,7 +35,7 @@ import com.noted.app.data.combineDateTime
 import com.noted.app.data.dueLabel
 import com.noted.app.data.duePresets
 import com.noted.app.data.isOverdue
-import java.text.DateFormat
+import android.text.format.DateFormat
 import java.util.Calendar
 import java.util.TimeZone
 
