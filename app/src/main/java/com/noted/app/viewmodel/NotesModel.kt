@@ -28,10 +28,16 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import java.io.File
 
 private val Context.notesStore by preferencesDataStore(name = "noted")
 private val dataKey = stringPreferencesKey("notebook_v1")
 private const val FORMAT = "noted-backup-v1"
+
+// Notes left in the trash longer than this are removed automatically, so the
+// stored notebook cannot grow forever.
+private const val TRASH_KEEP_DAYS = 30L
+private const val DAY_MS = 24 * 60 * 60 * 1000L
 
 data class Notice(val text: String, val label: String? = null, val action: (() -> Unit)? = null)
 
@@ -42,6 +48,11 @@ class NotesModel(app: Application) : AndroidViewModel(app) {
     private val messages = Channel<Notice>(Channel.BUFFERED)
     val notices = messages.receiveAsFlow()
     var book: Notebook? by mutableStateOf(null)
+        private set
+
+    // True when a restore has happened and the notebook it replaced is still
+    // sitting on disk, so Settings can offer to bring it back.
+    var preImportAvailable by mutableStateOf(false)
         private set
     var loadFailed by mutableStateOf(false)
         private set
@@ -81,7 +92,20 @@ class NotesModel(app: Application) : AndroidViewModel(app) {
                 val stored = withContext(Dispatchers.IO) {
                     store.data.first()[dataKey]?.let { codec.decodeFromString(Notebook.serializer(), it) }
                 }
-                if (stored == null) change(starterBook()) else book = stored
+                preImportAvailable = withContext(Dispatchers.IO) { preImportFile().exists() }
+                if (stored == null) {
+                    change(starterBook())
+                } else {
+                    val cutoff = System.currentTimeMillis() - TRASH_KEEP_DAYS * DAY_MS
+                    val kept = stored.notes.filter { it.deleted == null || it.deleted!! > cutoff }
+                    val dropped = stored.notes.size - kept.size
+                    if (dropped == 0) book = stored
+                    else {
+                        change(stored.copy(notes = kept))
+                        notifyUser(if (dropped == 1) "A note left the trash after $TRASH_KEEP_DAYS days"
+                        else "$dropped notes left the trash after $TRASH_KEEP_DAYS days")
+                    }
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -220,7 +244,47 @@ class NotesModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun finishImport(accept: Boolean) {
-        if (accept) incoming?.let { change(it); notifyUser("Backup restored") }
+        if (accept) incoming?.let { next ->
+            // Keep the notebook we are about to overwrite, so an accidental
+            // restore is recoverable from Settings.
+            snapshotCurrentBook()
+            change(next)
+            notifyUser("Backup restored · undo is in Settings")
+        }
         incoming = null
+    }
+
+    private fun preImportFile(): File = File(getApplication<Application>().filesDir, "pre-import-notebook.json")
+
+    private fun snapshotCurrentBook() {
+        val current = book ?: return
+        preImportAvailable = true
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                preImportFile().writeText(codec.encodeToString(Notebook.serializer(), current))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                preImportAvailable = false
+            }
+        }
+    }
+
+    /** Puts back the notebook that the last restore replaced. */
+    fun undoRestore() {
+        transfer("Couldn’t restore the previous notebook") {
+            val file = preImportFile()
+            val json = withContext(Dispatchers.IO) { if (file.exists()) file.readText() else null }
+            if (json == null) {
+                preImportAvailable = false
+                notifyUser("There’s no earlier notebook saved")
+                return@transfer
+            }
+            val restored = codec.decodeFromString(Notebook.serializer(), json)
+            withContext(Dispatchers.IO) { file.delete() }
+            preImportAvailable = false
+            change(restored)
+            notifyUser("Previous notebook restored")
+        }
     }
 }

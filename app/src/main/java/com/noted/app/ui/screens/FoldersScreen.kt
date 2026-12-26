@@ -26,7 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.StickyNote2
+import androidx.compose.material.icons.automirrored.outlined.StickyNote2
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -87,7 +87,7 @@ fun FoldersScreen(book: Notebook, model: NotesModel, onOpen: (String?) -> Unit, 
             contentPadding = PaddingValues(start = pageMargin(), end = pageMargin(), bottom = 24.dp)
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                LibraryRow("All notes", Icons.Outlined.StickyNote2, active.size, onAll)
+                LibraryRow("All notes", Icons.AutoMirrored.Outlined.StickyNote2, active.size, onAll)
             }
             items(book.folders, key = { it.id }) { folder ->
                 FolderTile(folder.name, active.count { it.folderId == folder.id }, folderTints[folder.color],

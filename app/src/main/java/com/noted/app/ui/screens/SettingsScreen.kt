@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.DeleteOutline
@@ -74,6 +75,7 @@ private enum class Panel { Theme, Sort, Color, Examples }
 fun SettingsScreen(book: Notebook, model: NotesModel, onTrash: () -> Unit) {
     val prefs = book.options
     var panel by rememberSaveable { mutableStateOf<Panel?>(null) }
+    var askUndoRestore by rememberSaveable { mutableStateOf(false) }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         uri?.let { model.exportTo(it) }
     }
@@ -111,6 +113,11 @@ fun SettingsScreen(book: Notebook, model: NotesModel, onTrash: () -> Unit) {
                     ActionRow("Trash", Icons.Outlined.DeleteOutline, trailing = { Value(noteCount(book.trashCount)) }, onClick = onTrash)
                     ActionRow("Save backup", Icons.Outlined.FileDownload, trailing = { Arrow() }) { pickBackup(create = true) }
                     ActionRow("Restore backup", Icons.Outlined.FileUpload, trailing = { Arrow() }) { pickBackup(create = false) }
+                    if (model.preImportAvailable) {
+                        ActionRow("Undo last restore", Icons.AutoMirrored.Outlined.Undo, trailing = { Arrow() }) {
+                            askUndoRestore = true
+                        }
+                    }
                     if (book.notes.any { it.example && it.deleted == null }) {
                         ActionRow("Remove example notes", Icons.Outlined.EmojiEmotions, trailing = { Arrow() }) { panel = Panel.Examples }
                     }
@@ -157,9 +164,14 @@ fun SettingsScreen(book: Notebook, model: NotesModel, onTrash: () -> Unit) {
         }
     })
     model.incoming?.let { next ->
-        ConfirmDialog("Restore backup?", "This backup contains ${noteCount(next.notes.size)}. Restoring it replaces all notes, folders, trash and settings on this device. This can’t be undone.",
+        ConfirmDialog("Restore backup?", "This backup contains ${noteCount(next.notes.size)}. Restoring it replaces all notes, folders, trash and settings on this device. You can undo this afterwards from Settings.",
             "Restore", { model.finishImport(false) }) { model.finishImport(true) }
     }
+    if (askUndoRestore) ConfirmDialog(
+        "Bring back the earlier notebook?",
+        "The notes you had before the last restore replace everything on this device. What you see now will not be kept.",
+        "Bring back", { askUndoRestore = false }, danger = false
+    ) { askUndoRestore = false; model.undoRestore() }
 }
 
 @Composable

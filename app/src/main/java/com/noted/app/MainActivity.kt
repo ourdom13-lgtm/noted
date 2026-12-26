@@ -5,12 +5,17 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -133,10 +138,16 @@ private fun NotebookApp(model: NotesModel) {
         NavHost(
             navController = nav,
             startDestination = DashboardRoute,
-            enterTransition = { slideInHorizontally(tween(250)) { it / 3 } + fadeIn(tween(200)) },
-            exitTransition = { fadeOut(tween(170)) },
-            popEnterTransition = { fadeIn(tween(210)) },
-            popExitTransition = { slideOutHorizontally(tween(220)) { it / 3 } + fadeOut(tween(165)) }
+            // A short slide from the edge plus a fade. The old third-of-screen
+            // slide read as a jump on large phones; an eighth reads as motion.
+            enterTransition = {
+                slideInHorizontally(tween(230, easing = FastOutSlowInEasing)) { it / 8 } + fadeIn(tween(170))
+            },
+            exitTransition = { fadeOut(tween(130)) },
+            popEnterTransition = { fadeIn(tween(170)) },
+            popExitTransition = {
+                slideOutHorizontally(tween(210, easing = FastOutSlowInEasing)) { it / 8 } + fadeOut(tween(130))
+            }
         ) {
             composable<DashboardRoute> {
                 Dashboard(
@@ -191,9 +202,14 @@ private fun Dashboard(
     }
     val keyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
-        Crossfade(
+        AnimatedContent(
             targetState = selected, modifier = Modifier.weight(1f).fillMaxWidth(),
-            animationSpec = tween(165), label = "Switch section"
+            // Fade-through, not crossfade: the outgoing section fades out before the
+            // next fades in, so two heavy grids are never composed at the same time.
+            // Overlapping them was what made tab switches stutter on slower phones.
+            transitionSpec = { fadeIn(tween(150, delayMillis = 70)) togetherWith fadeOut(tween(70)) },
+            contentKey = { it },
+            label = "Switch section"
         ) { tab ->
             savedTabs.SaveableStateProvider(tab.name) {
                 when (tab) {
@@ -213,15 +229,23 @@ private fun Dashboard(
                 }
             }
         }
-        if (!keyboardOpen) Dock(selected = selected, onSelect = { tab ->
-            if (tab == DockTab.Notes && tab == selected) filter = null
-            selected = tab
-        }) {
-            openEditor(EditorRoute(
-                id = newId(), creating = true,
-                folderId = if (selected == DockTab.Notes) activeFolder else null,
-                favorite = selected == DockTab.Favorites
-            ))
+        // The dock used to vanish the instant the keyboard appeared, which made the
+        // whole layout snap upward. Now it slides away with the keyboard instead.
+        AnimatedVisibility(
+            visible = !keyboardOpen,
+            enter = slideInVertically(tween(180)) { it / 2 } + fadeIn(tween(120)),
+            exit = slideOutVertically(tween(140)) { it / 2 } + fadeOut(tween(90))
+        ) {
+            Dock(selected = selected, onSelect = { tab ->
+                if (tab == DockTab.Notes && tab == selected) filter = null
+                selected = tab
+            }) {
+                openEditor(EditorRoute(
+                    id = newId(), creating = true,
+                    folderId = if (selected == DockTab.Notes) activeFolder else null,
+                    favorite = selected == DockTab.Favorites
+                ))
+            }
         }
     }
 }

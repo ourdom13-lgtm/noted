@@ -2,6 +2,9 @@ package com.noted.app.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -196,7 +199,16 @@ fun HomeScreen(
                         NoteCard(
                             note, width = width, grid = columns > 1, dates = options.showDates || trash, midnight = midnight,
                             query = query.trim(), onOpen = { if (trash) menuId = note.id else onOpen?.invoke(note.id) },
-                            onMore = { menuId = note.id }, onUpdate = { model.save(it, touch = false) }, modifier = Modifier.animateItem()
+                            onMore = { menuId = note.id }, onUpdate = { model.save(it, touch = false) }, modifier = Modifier.animateItem(
+                                fadeInSpec = tween(180),
+                                fadeOutSpec = tween(120),
+                                // Calm placement spring: cards glide instead of snapping
+                                // when a note is added, deleted, pinned or ticked.
+                                placementSpec = spring(
+                                    stiffness = Spring.StiffnessLow,
+                                    dampingRatio = Spring.DampingRatioNoBouncy
+                                )
+                            )
                         )
                     }
                 }
@@ -240,8 +252,10 @@ private fun FilterChips(folders: List<Folder>, selectedId: String?, onSelect: (S
             items(chips, key = { it?.id ?: "everything" }) { folder ->
                 val active = selectedId == folder?.id
                 val colors = MaterialTheme.colorScheme
-                val bg by animateColorAsState(if (active) colors.primary else colors.background, label = "Filter fill")
-                val text by animateColorAsState(if (active) colors.onPrimary else colors.onSurface, label = "Filter text")
+                val bg by animateColorAsState(
+                    if (active) colors.primary else colors.background, tween(160), label = "Filter fill")
+                val text by animateColorAsState(
+                    if (active) colors.onPrimary else colors.onSurface, tween(160), label = "Filter text")
                 Row(Modifier.clip(CircleShape).background(bg)
                     .border(1.dp, if (active) bg else colors.outlineVariant, CircleShape)
                     .clickable(role = Role.Tab) { onSelect(folder?.id) }.semantics { selected = active }

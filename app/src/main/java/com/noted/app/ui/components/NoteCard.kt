@@ -1,6 +1,7 @@
 package com.noted.app.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -54,7 +55,7 @@ fun NoteCard(
     note: Note, width: Dp, grid: Boolean, dates: Boolean, midnight: Long, query: String,
     onOpen: () -> Unit, onMore: () -> Unit, onUpdate: (Note) -> Unit, modifier: Modifier = Modifier
 ) {
-    val tint by animateColorAsState(note.paper.shade(), label = "Paper tint")
+    val tint by animateColorAsState(note.paper.shade(), tween(200), label = "Paper tint")
     val active = note.deleted == null
     val compact = width < 164.dp
     val tiny = width < 148.dp

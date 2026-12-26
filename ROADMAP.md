@@ -1,6 +1,7 @@
 # Roadmap
 
-Current release: **v1.0.0** (`com.noted.app`, minSdk 24, targetSdk 36, 14.4 MB APK).
+Current release: **v1.1.0** (`com.noted.app`, minSdk 24, targetSdk 36). See
+[CHANGELOG.md](CHANGELOG.md) for what shipped and when.
 
 ## Where the app stands today
 
@@ -21,16 +22,22 @@ no widget, no tablet layout, no localisation, no Play-ready signing.
 
 ---
 
+## Shipped in v1.1.0
+
+Tier 1 items 1 (smaller APK), 3 (trash auto-empties after 30 days) and 6 (tests
+block releases, Lint runs in CI), the pre-import snapshot + undo, and a motion
+pass over the tab switch, screen transitions, card placement and the bottom dock.
+
 ## Tier 1 — quick wins (half a day each, low risk)
 
-1. **Cut the APK roughly in half.** `isMinifyEnabled` is off and an unused
+~~1. **Cut the APK roughly in half.** `isMinifyEnabled` is off and an unused
    library (`coil` + okhttp, ~2 MB of image loading the app never calls) is
    still on the classpath. R8 + resource shrinking + dropping coil should take
    14.4 MB to about 6–7 MB and speed up install. *Needs one careful release and
    a smoke test of the editor.*
 2. **Archived notes.** Trash is for deleting; people also want "done, out of the
    way". An archive flag is a small model change plus a shelf in Folders.
-3. **Auto-empty trash after 30 days.** The trashed list already has timestamps;
+~~3. **Auto-empty trash after 30 days.** The trashed list already has timestamps;
    a `WorkManager` job or a check on load is a dozen lines and stops the file
    growing forever.
 4. **Export a single note as Markdown / .txt**, alongside the existing share
@@ -38,8 +45,8 @@ no widget, no tablet layout, no localisation, no Play-ready signing.
 5. **README screenshots + a real social preview image**, plus an `issue`
    template. Right now the repo has no picture of the app, which is what makes
    people download it.
-6. **Enforce the tests in CI.** The `tests` job is `continue-on-error: true`, so
-   a red suite never blocks a release. Add Android Lint at the same time.
+~~6. **Enforce the tests in CI.** The `tests` job is `continue-on-error: true`, so
+   a red suite never blocks a release. Add Android Lint at the same time.~~
 
 ## Tier 2 — features people will actually notice (2–4 days each)
 
@@ -93,12 +100,17 @@ no widget, no tablet layout, no localisation, no Play-ready signing.
   notebook, so an accidental restore wipes newer notes. Add an automatic backup
   snapshot before every import.
 
-## Suggested next release — v1.1.0 "lighter and safer"
+## The agreed sequence
 
-Ship Tier 1 items 1, 3, 6 and the import-snapshot guard together: the app gets
-half the download size, stops leaking trash forever, and restoring a backup can
-no longer destroy newer notes. All four are internal, so nothing about the feel
-of the app changes — a good release to put in front of people you do not know.
+Everything below was picked to be built, in this order:
 
-Then v1.2.0 could be **reminders** (item 7), which is the upgrade most likely to
-make someone switch to this app.
+| Release | Contents |
+| --- | --- |
+| v1.1.0 ✅ | Smaller APK, trash auto-empty, enforced tests, undoable restore, motion pass |
+| v1.2.0 | **Reminders / due dates** (item 7) — date row on a note, local notification, a Today shelf |
+| v1.3.0 | **App lock** (item 10) — biometric or PIN gate, optional lock for the trash only |
+| v1.4.0 | **Localisation** (item 12) — extract every hardcoded string, ship English + Khmer |
+| after that | Images/attachments (8), tags (9), widget (11), then the Tier 3 bets |
+
+Each release is built by the same workflow, smoke-tested on a phone, and tagged
+so the previous version stays downloadable.

@@ -107,7 +107,7 @@ fun EditorScreen(route: EditorRoute, book: Notebook, model: NotesModel, onFinish
         EditSession(initial) { model.save(it, touch = false, draft = route.creating) }
     }
     val note = editor.note
-    val paper by animateColorAsState(note.paper.shade(), label = "Change paper")
+    val paper by animateColorAsState(note.paper.shade(), tween(220), label = "Change paper")
     val ink = MaterialTheme.colorScheme.onSurface
     val folder = book.folder(note.folderId)
     val keyboard = LocalSoftwareKeyboardController.current

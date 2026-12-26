@@ -235,7 +235,7 @@ fun Dock(selected: DockTab, onSelect: (DockTab) -> Unit, onNew: () -> Unit) {
                 val active = selected == tab
                 val tint by animateColorAsState(if (active) MaterialTheme.colorScheme.onSurface
                     else MaterialTheme.colorScheme.onSurfaceVariant, tween(150), label = "Selected tab")
-                val size by animateFloatAsState(if (active) 1.04f else 1f, label = "Tab scale")
+                val size by animateFloatAsState(if (active) 1.04f else 1f, tween(140), label = "Tab scale")
                 Column(
                     Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).selectable(active, role = Role.Tab) { onSelect(tab) }
                         .padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally,
