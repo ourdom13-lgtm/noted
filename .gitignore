@@ -1,0 +1,23 @@
+# Build output
+build/
+app/build/
+.gradle/
+captures/
+.cxx/
+
+# Local machine config (contains your SDK path - never commit)
+local.properties
+
+# Signing material that must stay private. The sideload key in keystore/ is
+# committed on purpose - see README "Signing".
+*.jks
+*.keystore
+!keystore/noted-debug.keystore
+
+# IDE / OS noise
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+*.hprof
+.vscode/

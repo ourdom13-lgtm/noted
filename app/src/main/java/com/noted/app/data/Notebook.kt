@@ -1,0 +1,149 @@
+package com.noted.app.data
+
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+import java.util.UUID
+import kotlinx.serialization.Serializable
+
+fun newId(): String = UUID.randomUUID().toString()
+
+@Serializable
+enum class Paper { Butter, Mint, Rose, Lavender, Sky, Peach, Lime, Sand, Cloud, White }
+
+@Serializable
+enum class Sticker(val label: String, val wide: Boolean = false) {
+    Japan("Mount Fuji", true), Idea("Light bulb"), Books("Books"), Coffee("Coffee"),
+    Daisy("Smiling daisy"), Camera("Camera"), Cake("Cake"), Cat("Cat"), Music("Headphones"),
+    Plant("Houseplant"), Camp("Camping", true), Beach("Island", true), Canal("Canal houses", true)
+}
+
+@Serializable
+enum class Appearance(val label: String) { System("System"), Light("Light"), Dark("Dark") }
+
+@Serializable
+enum class Order(val label: String) { Edited("Last edited"), Created("Date created"), Title("Title") }
+
+@Serializable
+data class Options(
+    val appearance: Appearance = Appearance.System,
+    val grid: Boolean = true,
+    val sort: Order = Order.Edited,
+    val descending: Boolean = true,
+    val defaultColor: Paper = Paper.Butter,
+    val showDates: Boolean = true
+)
+
+@Serializable
+data class Folder(val id: String = newId(), val name: String, val color: Int)
+
+@Serializable
+data class Task(val id: String = newId(), val text: String = "", val done: Boolean = false)
+
+@Serializable
+data class Note(
+    val id: String = newId(),
+    val title: String = "",
+    val body: String = "",
+    val runs: List<FormatRun> = emptyList(),
+    val tasks: List<Task> = emptyList(),
+    val paper: Paper = Paper.Butter,
+    val sticker: Sticker? = null,
+    val folderId: String? = null,
+    val pinned: Boolean = false,
+    val favorite: Boolean = false,
+    val created: Long = System.currentTimeMillis(),
+    val edited: Long = created,
+    val deleted: Long? = null,
+    val example: Boolean = false
+) {
+    val hasContent: Boolean get() = title.isNotBlank() || body.isNotBlank() || sticker != null || tasks.any { it.text.isNotBlank() }
+    val label: String get() = title.trim().ifEmpty { body.trim().lineSequence().firstOrNull().orEmpty().take(80) }
+        .ifEmpty { if (tasks.isNotEmpty()) "Checklist" else sticker?.label ?: "Untitled" }
+    val plainText: String get() = listOf(
+        title.trim(), body.trim(), tasks.filter { it.text.isNotBlank() }.joinToString("\n") { (if (it.done) "[x] " else "[ ] ") + it.text }
+    ).filter { it.isNotEmpty() }.joinToString("\n\n")
+
+    fun toggled(taskId: String): Note = copy(tasks = tasks.map { if (it.id == taskId) it.copy(done = !it.done) else it })
+    fun matches(query: String): Boolean = query.isBlank() || title.contains(query, true) || body.contains(query, true) ||
+        tasks.any { it.text.contains(query, true) } || sticker?.label?.contains(query, true) == true
+}
+
+@Serializable
+data class Notebook(
+    val notes: List<Note> = emptyList(),
+    val folders: List<Folder> = emptyList(),
+    val options: Options = Options()
+) {
+    fun note(id: String?): Note? = notes.firstOrNull { it.id == id }
+    fun folder(id: String?): Folder? = folders.firstOrNull { it.id == id }
+    val trashCount: Int get() = notes.count { it.deleted != null }
+}
+
+@Serializable
+data class Backup(val format: String, val notebook: Notebook)
+
+fun List<Note>.sortedFor(options: Options): List<Note> {
+    val order = when (options.sort) {
+        Order.Edited -> compareBy<Note> { it.edited }
+        Order.Created -> compareBy { it.created }
+        Order.Title -> compareBy { it.label.lowercase(Locale.getDefault()) }
+    }
+    return sortedWith(compareByDescending<Note> { it.pinned }.then(if (options.descending) order.reversed() else order))
+}
+
+fun dayStart(): Long = Calendar.getInstance().apply {
+    set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+}.timeInMillis
+
+fun shortDate(timestamp: Long, midnight: Long = dayStart()): String {
+    val day = Calendar.getInstance().apply { timeInMillis = midnight }
+    val year = day.get(Calendar.YEAR)
+    day.add(Calendar.DATE, -1)
+    val pattern = when {
+        timestamp >= midnight -> "h:mm a"
+        timestamp >= day.timeInMillis -> return "Yesterday"
+        Calendar.getInstance().apply { timeInMillis = timestamp }.get(Calendar.YEAR) == year -> "MMM d"
+        else -> "MMM d, yyyy"
+    }
+    return SimpleDateFormat(pattern, Locale.ENGLISH).format(Date(timestamp))
+}
+
+fun longDate(timestamp: Long): String = SimpleDateFormat("MMM d, yyyy  ·  h:mm a", Locale.ENGLISH).format(Date(timestamp))
+fun noteCount(n: Int) = if (n == 1) "1 note" else "$n notes"
+
+fun starterBook(): Notebook {
+    val personal = Folder(name = "Personal", color = 0)
+    val work = Folder(name = "Work", color = 1)
+    val ideas = Folder(name = "Ideas", color = 2)
+    val midnight = dayStart()
+    val now = System.currentTimeMillis()
+    fun ago(days: Int, hour: Int) = Calendar.getInstance().apply {
+        timeInMillis = midnight; add(Calendar.DATE, -days); set(Calendar.HOUR_OF_DAY, hour)
+    }.timeInMillis
+    return Notebook(
+        folders = listOf(personal, work, ideas),
+        notes = listOf(
+            Note(title = "Japan trip", body = "Tokyo, Kyoto and a day in Nara.", folderId = personal.id,
+                pinned = true, sticker = Sticker.Japan, created = (now - 8 * 60000L).coerceAtLeast(midnight + 1)),
+            Note(title = "Groceries", paper = Paper.Mint, folderId = personal.id, pinned = true,
+                tasks = listOf(Task(text = "Oat milk", done = true), Task(text = "Avocados"),
+                    Task(text = "Sourdough"), Task(text = "Blueberries", done = true)),
+                created = (now - 95 * 60000L).coerceAtLeast(midnight)),
+            Note(title = "App ideas", body = "A mood tracker that grows a tiny garden.", paper = Paper.Lavender,
+                sticker = Sticker.Idea, folderId = ideas.id, created = ago(1, 18)),
+            Note(title = "Little joys", body = "Fresh sheets, early sun, and the smell of coffee before the city wakes up.",
+                paper = Paper.Rose, folderId = personal.id, favorite = true, created = ago(1, 9)),
+            Note(title = "Reading list", paper = Paper.Sky, sticker = Sticker.Books, folderId = personal.id,
+                tasks = listOf(Task(text = "Pachinko"), Task(text = "The Creative Act"), Task(text = "The Midnight Library")),
+                created = ago(2, 17)),
+            Note(title = "Team sync", body = "• Review designs\n• Plan next sprint\n• Share the brief",
+                paper = Paper.Peach, folderId = work.id, created = ago(3, 13)),
+            Note(title = "Weekend away", body = "Check the trail map and reserve a campsite by the lake.",
+                paper = Paper.Lime, sticker = Sticker.Camp, folderId = ideas.id, favorite = true, created = ago(4, 16)),
+            Note(title = "Studio playlist", body = "Start with soft piano, add a little bossa nova for the afternoon.",
+                paper = Paper.Sand, sticker = Sticker.Music, created = ago(6, 11))
+        ).map { it.copy(example = true) }
+    )
+}

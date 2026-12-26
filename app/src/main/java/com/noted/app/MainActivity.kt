@@ -1,0 +1,242 @@
+package com.noted.app
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import com.noted.app.data.Appearance
+import com.noted.app.data.Notebook
+import com.noted.app.data.newId
+import com.noted.app.ui.components.Dock
+import com.noted.app.ui.components.DockTab
+import com.noted.app.ui.components.PillButton
+import com.noted.app.ui.screens.EditorScreen
+import com.noted.app.ui.screens.FoldersScreen
+import com.noted.app.ui.screens.HomeScreen
+import com.noted.app.ui.screens.SettingsScreen
+import com.noted.app.ui.screens.Shelf
+import com.noted.app.ui.theme.AgonAppTheme
+import com.noted.app.viewmodel.NotesModel
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.serialization.Serializable
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            val model: NotesModel = viewModel()
+            val ready by remember(model) { derivedStateOf { model.book != null } }
+            val appearance by remember(model) { derivedStateOf { model.book?.options?.appearance } }
+            val dark = when (appearance) {
+                Appearance.Light -> false
+                Appearance.Dark -> true
+                else -> isSystemInDarkTheme()
+            }
+            SideEffect {
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !dark
+                    isAppearanceLightNavigationBars = !dark
+                }
+            }
+            AgonAppTheme(darkTheme = dark) {
+                Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+                    if (!ready) LoadingScreen(model) else NotebookApp(model)
+                }
+            }
+        }
+    }
+}
+
+@Serializable data object DashboardRoute
+@Serializable data class FolderRoute(val folderId: String? = null)
+@Serializable data object TrashRoute
+@Serializable data class EditorRoute(
+    val id: String,
+    val creating: Boolean = false,
+    val folderId: String? = null,
+    val favorite: Boolean = false
+)
+
+@Composable
+private fun NotebookApp(model: NotesModel) {
+    val nav = rememberNavController()
+    val snack = remember { SnackbarHostState() }
+    LaunchedEffect(model) {
+        model.notices.collectLatest { notice ->
+            val result = snack.showSnackbar(
+                message = notice.text,
+                actionLabel = notice.label,
+                duration = if (notice.label == null) SnackbarDuration.Short else SnackbarDuration.Long
+            )
+            if (result == SnackbarResult.ActionPerformed) notice.action?.invoke()
+        }
+    }
+    Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
+        NavHost(
+            navController = nav,
+            startDestination = DashboardRoute,
+            enterTransition = { slideInHorizontally(tween(250)) { it / 3 } + fadeIn(tween(200)) },
+            exitTransition = { fadeOut(tween(170)) },
+            popEnterTransition = { fadeIn(tween(210)) },
+            popExitTransition = { slideOutHorizontally(tween(220)) { it / 3 } + fadeOut(tween(165)) }
+        ) {
+            composable<DashboardRoute> {
+                Dashboard(
+                    book = checkNotNull(model.book),
+                    model = model,
+                    openEditor = { nav.navigate(it) { launchSingleTop = true } },
+                    openFolder = { nav.navigate(FolderRoute(it)) },
+                    openTrash = { nav.navigate(TrashRoute) }
+                )
+            }
+            composable<FolderRoute> { entry ->
+                val folderId = entry.toRoute<FolderRoute>().folderId
+                HomeScreen(
+                    book = checkNotNull(model.book), model = model, shelf = Shelf.Folder, folderId = folderId,
+                    onOpen = { nav.navigate(EditorRoute(it)) { launchSingleTop = true } },
+                    onCreate = { nav.navigate(EditorRoute(newId(), true, folderId)) },
+                    onBack = { nav.popBackStack() },
+                    modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()
+                )
+            }
+            composable<TrashRoute> {
+                HomeScreen(
+                    book = checkNotNull(model.book), model = model, shelf = Shelf.Trash,
+                    onBack = { nav.popBackStack() },
+                    modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()
+                )
+            }
+            composable<EditorRoute> { entry ->
+                EditorScreen(entry.toRoute<EditorRoute>(), checkNotNull(model.book), model, onFinish = {
+                    if (nav.currentBackStackEntry == entry) nav.popBackStack()
+                })
+            }
+        }
+        SnackbarHost(
+            hostState = snack,
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding().padding(bottom = 82.dp)
+        ) { Snackbar(it, shape = RoundedCornerShape(18.dp)) }
+    }
+}
+
+@Composable
+private fun Dashboard(
+    book: Notebook, model: NotesModel, openEditor: (EditorRoute) -> Unit,
+    openFolder: (String?) -> Unit, openTrash: () -> Unit
+) {
+    var selected by rememberSaveable { mutableStateOf(DockTab.Notes) }
+    var filter by rememberSaveable { mutableStateOf<String?>(null) }
+    val activeFolder = filter?.takeIf { id -> book.folders.any { it.id == id } }
+    val savedTabs = rememberSaveableStateHolder()
+    BackHandler(selected != DockTab.Notes || activeFolder != null) {
+        if (selected != DockTab.Notes) selected = DockTab.Notes else filter = null
+    }
+    val keyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
+        Crossfade(
+            targetState = selected, modifier = Modifier.weight(1f).fillMaxWidth(),
+            animationSpec = tween(165), label = "Switch section"
+        ) { tab ->
+            savedTabs.SaveableStateProvider(tab.name) {
+                when (tab) {
+                    DockTab.Notes, DockTab.Favorites -> HomeScreen(
+                        book = book, model = model,
+                        shelf = if (tab == DockTab.Notes) Shelf.All else Shelf.Favorites,
+                        folderId = if (tab == DockTab.Notes) activeFolder else null,
+                        onFilter = { filter = it },
+                        onOpen = { openEditor(EditorRoute(it)) },
+                        onShowAll = { filter = null; selected = DockTab.Notes }
+                    )
+                    DockTab.Folders -> FoldersScreen(
+                        book, model, openFolder,
+                        onAll = { filter = null; selected = DockTab.Notes }, onTrash = openTrash
+                    )
+                    DockTab.Settings -> SettingsScreen(book, model, openTrash)
+                }
+            }
+        }
+        if (!keyboardOpen) Dock(selected = selected, onSelect = { tab ->
+            if (tab == DockTab.Notes && tab == selected) filter = null
+            selected = tab
+        }) {
+            openEditor(EditorRoute(
+                id = newId(), creating = true,
+                folderId = if (selected == DockTab.Notes) activeFolder else null,
+                favorite = selected == DockTab.Favorites
+            ))
+        }
+    }
+}
+
+@Composable
+private fun LoadingScreen(model: NotesModel) {
+    Column(
+        Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Image(painterResource(R.drawable.noted_logo), null, Modifier.size(68.dp))
+        if (model.loadFailed) {
+            Text("Couldn’t open your notes", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+            Text("Check your device storage and try again. Your data hasn’t been replaced.", textAlign = TextAlign.Center)
+            PillButton("Try again", onClick = model::load)
+        } else CircularProgressIndicator(modifier = Modifier.size(26.dp), strokeWidth = 2.5.dp)
+    }
+}

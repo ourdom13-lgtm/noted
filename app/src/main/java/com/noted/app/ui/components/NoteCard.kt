@@ -1,0 +1,155 @@
+package com.noted.app.ui.components
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.noted.app.data.Note
+import com.noted.app.data.Paper
+import com.noted.app.data.shortDate
+import com.noted.app.ui.theme.Heart
+import com.noted.app.ui.theme.shade
+
+@Composable
+fun NoteCard(
+    note: Note, width: Dp, grid: Boolean, dates: Boolean, midnight: Long, query: String,
+    onOpen: () -> Unit, onMore: () -> Unit, onUpdate: (Note) -> Unit, modifier: Modifier = Modifier
+) {
+    val tint by animateColorAsState(note.paper.shade(), label = "Paper tint")
+    val active = note.deleted == null
+    val compact = width < 164.dp
+    val tiny = width < 148.dp
+    val inset = if (tiny) 12.dp else if (compact) 14.dp else 16.dp
+    val ink = MaterialTheme.colorScheme.onSurface
+    val titleStyle = MaterialTheme.typography.titleLarge.copy(fontSize = when { tiny -> 17.sp; compact -> 19.sp; else -> 20.sp })
+    val bodyStyle = MaterialTheme.typography.bodyMedium.copy(
+        fontSize = when { tiny -> 13.sp; compact -> 14.sp; else -> 14.5.sp }, lineHeight = 20.sp)
+    val shape = MaterialTheme.shapes.large
+    val haptic = LocalHapticFeedback.current
+    Column(modifier.fillMaxWidth().clip(shape).background(tint)
+        .then(if (note.paper == Paper.White) Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape) else Modifier)
+        .combinedClickable(onClick = onOpen, onClickLabel = "Open note", onLongClickLabel = "Note options", onLongClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress); onMore()
+        }).padding(top = 16.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = inset)) {
+            val showTitle = note.title.isNotBlank() || note.body.isBlank()
+            val badge = active && (note.pinned || note.favorite)
+            if (showTitle || badge) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                    if (showTitle) Text(previewText(note.title.trim().ifEmpty { note.label }, query, context = 8), style = titleStyle, color = ink,
+                        modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    else Spacer(Modifier.weight(1f))
+                    if (badge) {
+                        Spacer(Modifier.width(2.dp))
+                        Box(Modifier.size(22.dp, 25.dp).clip(CircleShape).clickable(role = Role.Button) {
+                            if (note.pinned) onUpdate(note.copy(pinned = false))
+                            else onUpdate(note.copy(favorite = false))
+                        }, contentAlignment = Alignment.Center) {
+                            if (note.pinned) Icon(Icons.Rounded.PushPin, "Unpin", Modifier.size(20.dp).rotate(36f), tint = ink)
+                            else Icon(Icons.Rounded.Favorite, "Remove from favorites", Modifier.size(19.dp), tint = Heart)
+                        }
+                    }
+                }
+                if (note.body.isNotBlank() || note.tasks.isNotEmpty()) Spacer(Modifier.height(7.dp))
+            }
+            if (grid) {
+                BodyPreview(note, bodyStyle, ink, if (note.sticker == null && note.tasks.isEmpty()) 6 else 3, query)
+                if (note.sticker != null) {
+                    Spacer(Modifier.height(if (note.body.isBlank()) 7.dp else 12.dp))
+                    val height = if (note.sticker.wide) ((width - inset * 2) * .595f).coerceIn(58.dp, 120.dp) else 76.dp
+                    StickerArt(note.sticker, Modifier.fillMaxWidth().height(height))
+                    if (note.tasks.isNotEmpty()) Spacer(Modifier.height(10.dp))
+                }
+                ChecklistPreview(note, bodyStyle, ink, active, query, onUpdate)
+            } else {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        BodyPreview(note, bodyStyle, ink, 3, query)
+                        ChecklistPreview(note, bodyStyle, ink, active, query, onUpdate)
+                    }
+                    if (note.sticker != null) {
+                        Spacer(Modifier.width(12.dp))
+                        StickerArt(note.sticker, Modifier.size(width = 100.dp, height = 76.dp))
+                    }
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(start = inset, end = 7.dp, top = 3.dp, bottom = 3.dp).heightIn(min = 40.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            if (dates) {
+                val time = note.deleted ?: note.edited
+                Text(remember(time, midnight) { shortDate(time, midnight) }, style = MaterialTheme.typography.labelMedium,
+                    color = ink.copy(alpha = .72f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            } else Spacer(Modifier.weight(1f))
+            Box(Modifier.size(40.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onMore)
+                .semantics { contentDescription = "Options for ${note.label}" }, contentAlignment = Alignment.Center) { MoreDots(ink) }
+        }
+    }
+}
+
+@Composable
+private fun BodyPreview(note: Note, style: TextStyle, ink: Color, lines: Int, query: String) {
+    if (note.body.isNotBlank()) {
+        val preview = remember(note.body, note.runs, query) { previewText(note.body, query, note.runs) }
+        Text(preview, style = style, color = ink.copy(alpha = .93f), maxLines = lines, overflow = TextOverflow.Ellipsis)
+        if (note.tasks.isNotEmpty() && note.sticker == null) Spacer(Modifier.height(7.dp))
+    }
+}
+
+@Composable
+private fun ChecklistPreview(note: Note, style: TextStyle, ink: Color, active: Boolean, query: String, onUpdate: (Note) -> Unit) {
+    val tasks = if (query.isBlank() || note.tasks.size <= 5) note.tasks else note.tasks.sortedByDescending { it.text.contains(query, true) }
+    tasks.take(5).forEach { task ->
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(5.dp))
+            .then(if (active) Modifier.clickable(role = Role.Checkbox) { onUpdate(note.toggled(task.id)) } else Modifier)
+            .semantics { stateDescription = if (task.done) "Checked" else "Unchecked" }.heightIn(min = 27.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            TaskBox(task.done)
+            Spacer(Modifier.width(8.dp))
+            Text(previewText(task.text, query, context = 4), color = ink.copy(alpha = if (task.done) .56f else .93f), style = style,
+                textDecoration = if (task.done) TextDecoration.LineThrough else TextDecoration.None,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+    if (note.tasks.size > 5) Text("+${note.tasks.size - 5} more", style = MaterialTheme.typography.bodySmall,
+        color = ink.copy(alpha = .7f), modifier = Modifier.padding(top = 5.dp))
+}

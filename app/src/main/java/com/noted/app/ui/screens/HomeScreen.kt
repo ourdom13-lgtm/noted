@@ -1,0 +1,286 @@
+package com.noted.app.ui.screens
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.noted.app.R
+import com.noted.app.data.Folder
+import com.noted.app.data.Notebook
+import com.noted.app.data.Sticker
+import com.noted.app.data.dayStart
+import com.noted.app.data.sortedFor
+import com.noted.app.ui.components.CircleAction
+import com.noted.app.ui.components.ConfirmDialog
+import com.noted.app.ui.components.EmptyState
+import com.noted.app.ui.components.HeaderRow
+import com.noted.app.ui.components.NewNoteButton
+import com.noted.app.ui.components.NoteCard
+import com.noted.app.ui.components.NoteMenu
+import com.noted.app.ui.components.PageTitle
+import com.noted.app.ui.components.SearchGlyph
+import com.noted.app.ui.components.SlidersGlyph
+import com.noted.app.ui.components.TrashPreview
+import com.noted.app.ui.components.ViewOptionsSheet
+import com.noted.app.ui.components.pageMargin
+import com.noted.app.ui.theme.folderTints
+import com.noted.app.viewmodel.NotesModel
+import kotlinx.coroutines.delay
+
+enum class Shelf { All, Favorites, Folder, Trash }
+
+@Composable
+fun HomeScreen(
+    book: Notebook, model: NotesModel, shelf: Shelf, modifier: Modifier = Modifier,
+    folderId: String? = null, onFilter: ((String?) -> Unit)? = null,
+    onOpen: ((String) -> Unit)? = null, onShowAll: (() -> Unit)? = null,
+    onCreate: (() -> Unit)? = null, onBack: (() -> Unit)? = null
+) {
+    var showSearch by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var menuId by rememberSaveable { mutableStateOf<String?>(null) }
+    var viewSheet by rememberSaveable { mutableStateOf(false) }
+    var emptyTrash by rememberSaveable { mutableStateOf(false) }
+    var midnight by remember { mutableLongStateOf(dayStart()) }
+    LaunchedEffect(Unit) {
+        while (true) { delay(60000); midnight = dayStart() }
+    }
+    val gridState = rememberLazyStaggeredGridState()
+    val trash = shelf == Shelf.Trash
+    val options = book.options
+    val results = remember(book.notes, book.folders, shelf, folderId, query, options.sort, options.descending) {
+        val q = query.trim()
+        val matches = book.notes.filter { note ->
+            (when (shelf) {
+                Shelf.All -> note.deleted == null && (folderId == null || folderId == note.folderId)
+                Shelf.Favorites -> note.deleted == null && note.favorite
+                Shelf.Folder -> note.deleted == null && folderId == note.folderId
+                Shelf.Trash -> note.deleted != null
+            }) && (note.matches(q) || book.folder(note.folderId)?.name?.contains(q, true) == true)
+        }
+        if (trash) matches.sortedByDescending { it.deleted } else matches.sortedFor(options)
+    }
+    var lastOrder by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(folderId, query, options.sort, options.descending, options.grid) {
+        val order = "$folderId/${options.sort}/${options.descending}/${options.grid}/$query"
+        if (lastOrder != order) { lastOrder = order; gridState.scrollToItem(0) }
+    }
+    fun closeSearch() { showSearch = false; query = "" }
+    BackHandler(showSearch) { closeSearch() }
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val shortWindow = maxHeight < 240.dp
+        Column(Modifier.fillMaxSize()) {
+            HeaderRow {
+                if (showSearch) SearchBar(query, { query = it }, { closeSearch() })
+                else {
+                    if (onBack != null) {
+                        CircleAction("Back", onBack, size = 40.dp) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, null) }
+                        Spacer(Modifier.width(12.dp))
+                    }
+                    when (shelf) {
+                        Shelf.All -> {
+                            Image(painterResource(R.drawable.noted_logo), null, Modifier.size(41.dp))
+                            Spacer(Modifier.width(11.dp))
+                            Text("Noted", style = MaterialTheme.typography.displaySmall, modifier = Modifier.weight(1f), maxLines = 1)
+                        }
+                        Shelf.Favorites -> PageTitle("Favorites")
+                        Shelf.Trash -> PageTitle("Trash")
+                        Shelf.Folder -> Text(book.folder(folderId)?.name ?: "Unfiled", style = MaterialTheme.typography.headlineMedium,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    }
+                    Spacer(Modifier.width(5.dp))
+                    CircleAction("Search notes", { showSearch = true }) { SearchGlyph() }
+                    if (!trash) {
+                        Spacer(Modifier.width(10.dp))
+                        CircleAction("View and sort", { viewSheet = true }) { SlidersGlyph() }
+                    } else if (book.trashCount > 0) {
+                        Spacer(Modifier.width(10.dp))
+                        CircleAction("Empty trash", { emptyTrash = true }) {
+                            Icon(Icons.Rounded.DeleteSweep, null, tint = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                }
+            }
+            if (shelf == Shelf.All && onFilter != null && book.folders.isNotEmpty() && !(shortWindow && showSearch)) {
+                FilterChips(book.folders, folderId, onFilter)
+                Spacer(Modifier.height(19.dp))
+            }
+            if (results.isEmpty()) {
+                when {
+                    query.isNotBlank() -> EmptyState("No matches", "Try another word or clear your search.",
+                        sticker = Sticker.Cat, buttonText = "Clear search", onClick = { query = "" })
+                    trash -> EmptyState("Trash is empty", "Deleted notes will appear here until you permanently delete them.", sticker = Sticker.Daisy)
+                    shelf == Shelf.Favorites -> EmptyState("No favorites yet", "Tap the heart in a note to keep it here.",
+                        sticker = Sticker.Coffee, buttonText = "See all notes", onClick = onShowAll)
+                    shelf == Shelf.Folder || folderId != null -> EmptyState("This folder is empty", "Tap + to add a note, or move one here from its options.",
+                        sticker = Sticker.Plant)
+                    else -> EmptyState("Your first note awaits", "Tap + to write something down.")
+                }
+            } else BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                val gutter = pageMargin()
+                val gap = 12.dp
+                val fontScale = LocalDensity.current.fontScale
+                val columns = when {
+                    !options.grid || maxWidth < 320.dp || (fontScale >= 1.32f && maxWidth < 550.dp) -> 1
+                    else -> (maxWidth.value / (177f * fontScale.coerceAtLeast(1f))).toInt().coerceIn(2, 6)
+                }
+                val width = (maxWidth - gutter * 2 - gap * (columns - 1)) / columns
+                LazyVerticalStaggeredGrid(
+                    columns = StaggeredGridCells.Fixed(columns), state = gridState,
+                    horizontalArrangement = Arrangement.spacedBy(gap), verticalItemSpacing = gap,
+                    contentPadding = PaddingValues(start = gutter, end = gutter, bottom = if (onCreate == null) 20.dp else 94.dp),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    items(results, key = { it.id }) { note ->
+                        NoteCard(
+                            note, width = width, grid = columns > 1, dates = options.showDates || trash, midnight = midnight,
+                            query = query.trim(), onOpen = { if (trash) menuId = note.id else onOpen?.invoke(note.id) },
+                            onMore = { menuId = note.id }, onUpdate = { model.save(it, touch = false) }, modifier = Modifier.animateItem()
+                        )
+                    }
+                }
+            }
+        }
+        if (onCreate != null && !showSearch) NewNoteButton(onCreate, Modifier.align(Alignment.BottomEnd).padding(20.dp))
+    }
+    if (viewSheet) ViewOptionsSheet(options, model::options) { viewSheet = false }
+    book.note(menuId)?.let { note ->
+        if (trash) TrashPreview(note, model) { menuId = null }
+        else NoteMenu(note, book, model, onChange = { model.save(it, touch = false) },
+            onTrash = { model.moveToTrash(note.id) }, onDismiss = { menuId = null })
+    }
+    if (emptyTrash) ConfirmDialog("Empty trash?", "All notes in the trash will be permanently deleted. This can’t be undone.",
+        "Empty trash", { emptyTrash = false }) { emptyTrash = false; model.deletePermanently() }
+}
+
+@Composable
+private fun FilterChips(folders: List<Folder>, selectedId: String?, onSelect: (String?) -> Unit) {
+    val margin = pageMargin()
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val style = MaterialTheme.typography.labelLarge.copy(fontSize = if (maxWidth < 378.dp) 13.5.sp else 14.sp)
+        val density = LocalDensity.current
+        val measurer = rememberTextMeasurer()
+        val chips = remember(folders) { listOf<Folder?>(null) + folders }
+        val padding = remember(chips, style, maxWidth, density, measurer, margin) {
+            if (chips.size > 4) 14.dp else with(density) {
+                val labelWidth = chips.sumOf { measurer.measure(it?.name ?: "All notes", style = style).size.width }
+                val extras = folders.size * (8.dp.roundToPx() + 9.dp.roundToPx() + 6.dp.roundToPx()) + 4.dp.roundToPx()
+                val remaining = maxWidth.roundToPx() - 2 * margin.roundToPx() - extras - labelWidth
+                (remaining / (2 * chips.size)).toDp().coerceIn(9.dp, 17.dp)
+            }
+        }
+        val row = rememberLazyListState()
+        LaunchedEffect(selectedId) {
+            if (selectedId == null && (row.firstVisibleItemIndex != 0 || row.firstVisibleItemScrollOffset > 0)) {
+                row.animateScrollToItem(0)
+            }
+        }
+        LazyRow(state = row, contentPadding = PaddingValues(horizontal = margin), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(chips, key = { it?.id ?: "everything" }) { folder ->
+                val active = selectedId == folder?.id
+                val colors = MaterialTheme.colorScheme
+                val bg by animateColorAsState(if (active) colors.primary else colors.background, label = "Filter fill")
+                val text by animateColorAsState(if (active) colors.onPrimary else colors.onSurface, label = "Filter text")
+                Row(Modifier.clip(CircleShape).background(bg)
+                    .border(1.dp, if (active) bg else colors.outlineVariant, CircleShape)
+                    .clickable(role = Role.Tab) { onSelect(folder?.id) }.semantics { selected = active }
+                    .heightIn(min = 38.dp).padding(horizontal = padding + if (folder == null) 2.dp else 0.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    if (folder != null) {
+                        Box(Modifier.size(9.dp).background(folderTints[folder.color], CircleShape))
+                        Spacer(Modifier.width(6.dp))
+                    }
+                    Text(folder?.name ?: "All notes", color = text, modifier = Modifier.widthIn(max = 170.dp),
+                        style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchBar(query: String, onQuery: (String) -> Unit, onClose: () -> Unit) {
+    val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).background(colors.surfaceContainer, CircleShape),
+        verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = { keyboard?.hide(); onClose() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Close search") }
+        BasicTextField(
+            value = query, onValueChange = onQuery, singleLine = true,
+            modifier = Modifier.weight(1f).focusRequester(focus).padding(vertical = 9.dp),
+            textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface), cursorBrush = SolidColor(colors.primary),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
+            decorationBox = { inner ->
+                if (query.isEmpty()) Text("Search notes", style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
+                inner()
+            }
+        )
+        if (query.isNotEmpty()) IconButton(onClick = { onQuery(""); focus.requestFocus(); keyboard?.show() }) {
+            Icon(Icons.Rounded.Close, "Clear search", Modifier.size(21.dp))
+        } else Spacer(Modifier.width(14.dp))
+    }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+}

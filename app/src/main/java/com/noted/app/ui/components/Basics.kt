@@ -1,0 +1,269 @@
+package com.noted.app.ui.components
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.noted.app.R
+import com.noted.app.data.Sticker
+import com.noted.app.ui.theme.Ink
+import com.noted.app.ui.theme.Sun
+
+@Composable
+fun pageMargin(): Dp {
+    val width = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+    return when {
+        width < 380.dp -> 16.dp
+        width >= 650.dp -> 28.dp
+        else -> 20.dp
+    }
+}
+
+@Composable
+fun HeaderRow(content: @Composable RowScope.() -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = pageMargin()).padding(top = 16.dp, bottom = 18.dp).heightIn(min = 48.dp),
+        verticalAlignment = Alignment.CenterVertically, content = content
+    )
+}
+
+@Composable
+fun RowScope.PageTitle(title: String) {
+    Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.headlineLarge,
+        maxLines = 1, overflow = TextOverflow.Ellipsis)
+}
+
+@Composable
+fun PillButton(text: String, onClick: () -> Unit, icon: ImageVector? = null, enabled: Boolean = true) {
+    Button(onClick = onClick, enabled = enabled, shape = CircleShape,
+        contentPadding = PaddingValues(horizontal = 17.dp, vertical = 10.dp)) {
+        if (icon != null) {
+            Icon(icon, null, Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+        }
+        Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+    }
+}
+
+@Composable
+fun CircleAction(
+    label: String, onClick: () -> Unit, modifier: Modifier = Modifier,
+    fill: Color = MaterialTheme.colorScheme.surfaceContainer, size: Dp = 44.dp,
+    content: @Composable () -> Unit
+) {
+    Box(modifier.size(size).clip(CircleShape).background(fill)
+        .clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = label },
+        contentAlignment = Alignment.Center) { content() }
+}
+
+@Composable
+fun SearchGlyph() {
+    val ink = MaterialTheme.colorScheme.onSurface
+    Canvas(Modifier.size(24.dp)) {
+        val u = size.width / 24f
+        drawCircle(ink, 8.45f*u, Offset(10.8f*u, 10.8f*u), style = Stroke(2.2f*u))
+        drawLine(ink, Offset(17.1f*u, 17.1f*u), Offset(22f*u, 22f*u), 2.2f*u, StrokeCap.Round)
+    }
+}
+
+@Composable
+fun SlidersGlyph() {
+    val ink = MaterialTheme.colorScheme.onSurface
+    Canvas(Modifier.size(24.dp)) {
+        val u = size.width / 24f
+        for (i in 0..1) {
+            val y = (7.5f + 9*i) * u
+            val x = (if (i == 0) 16.1f else 7.9f) * u
+            drawLine(ink, Offset(2*u, y), Offset(x - 3*u, y), 2*u, StrokeCap.Round)
+            drawLine(ink, Offset(x + 3*u, y), Offset(22*u, y), 2*u, StrokeCap.Round)
+            drawCircle(ink, 2.9f*u, Offset(x, y), style = Stroke(2*u))
+        }
+    }
+}
+
+@Composable
+fun MoreDots(color: Color = MaterialTheme.colorScheme.onSurface) {
+    Canvas(Modifier.size(22.dp)) {
+        for (i in -1..1) drawCircle(color, 1.8.dp.toPx(), center + Offset(i * 6.dp.toPx(), 0f))
+    }
+}
+
+@Composable
+fun TaskBox(done: Boolean, modifier: Modifier = Modifier, side: Dp = 16.dp) {
+    val ink = MaterialTheme.colorScheme.onSurface
+    val tick = MaterialTheme.colorScheme.onPrimary
+    val progress by animateFloatAsState(if (done) 1f else 0f, tween(130), label = "Check task")
+    Canvas(modifier.size(side)) {
+        val u = size.width / 16f
+        val inset = .87f * u
+        drawRoundRect(ink, Offset(inset, inset), Size(size.width - inset*2, size.height - inset*2),
+            CornerRadius(3.75f*u), style = Stroke(1.7f*u, join = StrokeJoin.Round))
+        if (progress > 0f) {
+            drawRoundRect(ink, cornerRadius = CornerRadius(4.5f * u), alpha = progress)
+            drawLine(tick, Offset(4.1f*u, 8.3f*u), Offset(7*u, 11.1f*u), 1.65f*u, StrokeCap.Round, alpha = progress)
+            drawLine(tick, Offset(7*u, 11.1f*u), Offset(12.1f*u, 5.15f*u), 1.65f*u, StrokeCap.Round, alpha = progress)
+        }
+    }
+}
+
+@Composable
+fun StickerArt(sticker: Sticker, modifier: Modifier = Modifier, description: String? = null) {
+    val resource = when (sticker) {
+        Sticker.Japan -> R.drawable.art_japan
+        Sticker.Idea -> R.drawable.art_idea
+        Sticker.Books -> R.drawable.art_books
+        Sticker.Coffee -> R.drawable.art_coffee
+        Sticker.Daisy -> R.drawable.art_daisy
+        Sticker.Camera -> R.drawable.art_camera
+        Sticker.Cake -> R.drawable.art_cake
+        Sticker.Cat -> R.drawable.art_cat
+        Sticker.Music -> R.drawable.art_tunes
+        Sticker.Plant -> R.drawable.art_plant
+        Sticker.Camp -> R.drawable.art_camp
+        Sticker.Beach -> R.drawable.art_beach
+        Sticker.Canal -> R.drawable.art_canal
+    }
+    Image(painterResource(resource), description, modifier, contentScale = ContentScale.Fit)
+}
+
+@Composable
+fun EmptyState(
+    title: String, subtitle: String, modifier: Modifier = Modifier, sticker: Sticker? = null,
+    buttonText: String? = null, onClick: (() -> Unit)? = null
+) {
+    Column(
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
+    ) {
+        if (sticker != null) StickerArt(sticker, Modifier.size(104.dp))
+        else Image(painterResource(R.drawable.noted_logo), null, Modifier.size(78.dp))
+        Spacer(Modifier.height(20.dp))
+        Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(8.dp))
+        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        if (buttonText != null && onClick != null) {
+            Spacer(Modifier.height(19.dp))
+            PillButton(buttonText, onClick)
+        }
+        Spacer(Modifier.height(42.dp))
+    }
+}
+
+enum class DockTab { Notes, Folders, Favorites, Settings }
+
+@Composable
+fun NewNoteButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    CircleAction("New note", onClick, modifier, fill = Sun, size = 58.dp) {
+        Canvas(Modifier.size(24.dp)) {
+            drawLine(Ink, Offset(2.dp.toPx(), center.y), Offset(size.width-2.dp.toPx(), center.y), 2.8.dp.toPx(), StrokeCap.Round)
+            drawLine(Ink, Offset(center.x, 2.dp.toPx()), Offset(center.x, size.height-2.dp.toPx()), 2.8.dp.toPx(), StrokeCap.Round)
+        }
+    }
+}
+
+@Composable
+fun Dock(selected: DockTab, onSelect: (DockTab) -> Unit, onNew: () -> Unit) {
+    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).navigationBarsPadding()) {
+        HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .68f))
+        Row(Modifier.fillMaxWidth().heightIn(min = 76.dp).padding(horizontal = 6.dp).selectableGroup(),
+            verticalAlignment = Alignment.CenterVertically) {
+            DockTab.entries.forEachIndexed { index, tab ->
+                if (index == 2) Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { NewNoteButton(onNew) }
+                val active = selected == tab
+                val tint by animateColorAsState(if (active) MaterialTheme.colorScheme.onSurface
+                    else MaterialTheme.colorScheme.onSurfaceVariant, tween(150), label = "Selected tab")
+                val size by animateFloatAsState(if (active) 1.04f else 1f, label = "Tab scale")
+                Column(
+                    Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).selectable(active, role = Role.Tab) { onSelect(tab) }
+                        .padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    val iconModifier = Modifier.size(26.dp).scale(size)
+                    when (tab) {
+                        DockTab.Notes -> DocumentIcon(active, tint, iconModifier)
+                        DockTab.Folders -> Icon(if (active) Icons.Rounded.Folder else Icons.Outlined.Folder, null, iconModifier, tint)
+                        DockTab.Favorites -> Icon(if (active) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder, null, iconModifier, tint)
+                        DockTab.Settings -> Icon(if (active) Icons.Rounded.Settings else Icons.Outlined.Settings, null, iconModifier, tint)
+                    }
+                    Text(tab.name, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = 12.sp),
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, color = tint)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DocumentIcon(active: Boolean, color: Color, modifier: Modifier) {
+    val lines = if (active) MaterialTheme.colorScheme.background else color
+    Canvas(modifier) {
+        val u = size.width / 26
+        if (active) drawRoundRect(color, Offset(3*u, 2*u), Size(20*u, 22*u), CornerRadius(4.6f*u))
+        else drawRoundRect(color, Offset(4*u, 3*u), Size(18*u, 20*u), CornerRadius(3.6f*u), style = Stroke(2*u))
+        drawLine(lines, Offset(8*u, 9*u), Offset(18*u, 9*u), 1.9f*u, StrokeCap.Round)
+        drawLine(lines, Offset(8*u, 14.3f*u), Offset(14.5f*u, 14.3f*u), 1.9f*u, StrokeCap.Round)
+    }
+}

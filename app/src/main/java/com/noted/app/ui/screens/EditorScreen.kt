@@ -1,0 +1,309 @@
+package com.noted.app.ui.screens
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Redo
+import androidx.compose.material.icons.automirrored.rounded.Undo
+import androidx.compose.material.icons.outlined.CheckBox
+import androidx.compose.material.icons.outlined.EmojiEmotions
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.rounded.TextFields
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.noted.app.EditorRoute
+import com.noted.app.data.Note
+import com.noted.app.data.Notebook
+import com.noted.app.data.Task
+import com.noted.app.ui.components.MoreDots
+import com.noted.app.ui.components.NoteMenu
+import com.noted.app.ui.components.NotePane
+import com.noted.app.ui.components.PillButton
+import com.noted.app.ui.components.StickerArt
+import com.noted.app.ui.components.TaskBox
+import com.noted.app.ui.components.shareNote
+import com.noted.app.ui.theme.Heart
+import com.noted.app.ui.theme.folderTints
+import com.noted.app.ui.theme.shade
+import com.noted.app.viewmodel.NotesModel
+import kotlinx.coroutines.launch
+
+@Composable
+fun EditorScreen(route: EditorRoute, book: Notebook, model: NotesModel, onFinish: () -> Unit) {
+    val editor = remember(route.id) {
+        val initial = book.note(route.id) ?: Note(id = route.id, folderId = route.folderId,
+            favorite = route.favorite, paper = book.options.defaultColor)
+        EditSession(initial) { model.save(it, touch = false, draft = route.creating) }
+    }
+    val note = editor.note
+    val paper by animateColorAsState(note.paper.shade(), label = "Change paper")
+    val ink = MaterialTheme.colorScheme.onSurface
+    val folder = book.folder(note.folderId)
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+    val titleFocus = remember { FocusRequester() }
+    val bodyFocus = remember { FocusRequester() }
+    val list = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    var pane by rememberSaveable { mutableStateOf<NotePane?>(null) }
+    var autofocus by rememberSaveable { mutableStateOf(route.creating) }
+    var focusTask by remember { mutableStateOf<String?>(null) }
+    var formatting by rememberSaveable { mutableStateOf(false) }
+    var requestBody by remember { mutableStateOf(false) }
+    fun startWriting() {
+        scope.launch {
+            if (list.firstVisibleItemIndex > 0) list.scrollToItem(0)
+            requestBody = true
+        }
+    }
+    fun finish() { keyboard?.hide(); focusManager.clearFocus(); onFinish() }
+    fun openPane(target: NotePane) { keyboard?.hide(); focusManager.clearFocus(); pane = target }
+    fun addItem(after: String? = null) {
+        val current = editor.note
+        val rows = current.tasks.toMutableList()
+        val empty = rows.firstOrNull { it.text.isBlank() }
+        val task = empty ?: Task()
+        if (empty == null) {
+            val position = if (after == null) rows.size else (rows.indexOfFirst { it.id == after } + 1).coerceIn(0, rows.size)
+            rows.add(position, task)
+            editor.update(current.copy(tasks = rows))
+        }
+        focusTask = task.id
+    }
+    fun removeItem(item: Task) {
+        val current = editor.note
+        editor.update(current.copy(tasks = current.tasks.filterNot { it.id == item.id }))
+    }
+    BackHandler { if (formatting) formatting = false else finish() }
+    LaunchedEffect(focusTask) {
+        val index = editor.note.tasks.indexOfFirst { it.id == focusTask }
+        if (index >= 0 && list.layoutInfo.visibleItemsInfo.none { it.key == focusTask }) {
+            list.scrollToItem(1 + index, -list.layoutInfo.viewportSize.height / 3)
+        }
+    }
+    Column(Modifier.fillMaxSize().background(paper).statusBarsPadding().navigationBarsPadding().imePadding()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { finish() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+            Spacer(Modifier.weight(1f))
+            IconButton(onClick = editor::undo, enabled = editor.canUndo) { Icon(Icons.AutoMirrored.Rounded.Undo, "Undo") }
+            IconButton(onClick = editor::redo, enabled = editor.canRedo) { Icon(Icons.AutoMirrored.Rounded.Redo, "Redo") }
+            IconButton(onClick = { openPane(NotePane.Actions) }, modifier = Modifier.semantics { contentDescription = "Note options" }) { MoreDots() }
+            Spacer(Modifier.width(6.dp))
+            PillButton("Done", { finish() })
+            Spacer(Modifier.width(6.dp))
+        }
+        LazyColumn(
+            Modifier.fillMaxWidth().weight(1f), state = list,
+            contentPadding = PaddingValues(start = 23.dp, end = 23.dp, top = 8.dp, bottom = 24.dp)
+        ) {
+            item(key = "writing") {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) {
+                        Row(Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.background.copy(alpha = .56f))
+                            .clickable(role = Role.Button) { openPane(NotePane.Folder) }.padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            if (folder == null) Icon(Icons.Outlined.Folder, null, Modifier.size(17.dp))
+                            else Box(Modifier.size(10.dp).background(folderTints[folder.color], CircleShape))
+                            Spacer(Modifier.width(7.dp))
+                            Text(folder?.name ?: "Unfiled", style = MaterialTheme.typography.labelLarge,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                            Spacer(Modifier.width(4.dp))
+                            Icon(Icons.Rounded.KeyboardArrowDown, "Choose folder", Modifier.size(18.dp))
+                        }
+                    }
+                    IconButton(onClick = { editor.update(note.copy(favorite = !note.favorite)) }) {
+                        Icon(if (note.favorite) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
+                            if (note.favorite) "Remove from favorites" else "Add to favorites", tint = if (note.favorite) Heart else ink)
+                    }
+                    IconButton(onClick = { editor.update(note.copy(pinned = !note.pinned)) }) {
+                        Icon(if (note.pinned) Icons.Rounded.PushPin else Icons.Outlined.PushPin,
+                            if (note.pinned) "Unpin" else "Pin", Modifier.rotate(36f))
+                    }
+                }
+                Spacer(Modifier.height(18.dp))
+                WritingField(
+                    value = note.title, hint = "Title", style = MaterialTheme.typography.headlineLarge,
+                    modifier = Modifier.focusRequester(titleFocus).onFocusChanged { if (it.isFocused) formatting = false },
+                    onValue = { editor.update(editor.note.copy(title = it), "title") },
+                    next = { bodyFocus.requestFocus() }
+                )
+                LaunchedEffect(autofocus) {
+                    if (autofocus) { titleFocus.requestFocus(); autofocus = false }
+                }
+                Spacer(Modifier.height(14.dp))
+                BodyEditor(editor, Modifier.focusRequester(bodyFocus))
+                LaunchedEffect(requestBody) {
+                    if (requestBody) {
+                        bodyFocus.requestFocus(); keyboard?.show(); requestBody = false
+                    }
+                }
+                note.sticker?.let { art ->
+                    Box(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 8.dp), contentAlignment = Alignment.Center) {
+                        StickerArt(art, Modifier.widthIn(max = if (art.wide) 310.dp else 172.dp).fillMaxWidth()
+                            .height(if (art.wide) 180.dp else 146.dp).clip(RoundedCornerShape(20.dp))
+                            .clickable(role = Role.Button) { openPane(NotePane.Sticker) }, "Change ${art.label} sticker")
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+            }
+            items(note.tasks, key = { it.id }) { task ->
+                val requester = remember { FocusRequester() }
+                LaunchedEffect(focusTask) {
+                    if (focusTask == task.id) { requester.requestFocus(); keyboard?.show(); focusTask = null }
+                }
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(34.dp, 44.dp).clip(RoundedCornerShape(10.dp))
+                        .clickable(role = Role.Checkbox) { editor.update(editor.note.toggled(task.id)) }
+                        .semantics { contentDescription = if (task.done) "Uncheck ${task.text}" else "Check ${task.text}" },
+                        contentAlignment = Alignment.CenterStart) { TaskBox(task.done, side = 21.dp) }
+                    WritingField(task.text, "List item", MaterialTheme.typography.bodyLarge.copy(
+                        textDecoration = if (task.done) TextDecoration.LineThrough else TextDecoration.None,
+                        color = if (task.done) ink.copy(alpha = .55f) else ink),
+                        modifier = Modifier.weight(1f).focusRequester(requester).onFocusChanged { if (it.isFocused) formatting = false },
+                        onValue = { value ->
+                            val current = editor.note
+                            editor.update(current.copy(tasks = current.tasks.map { if (it.id == task.id) it.copy(text = value) else it }), task.id)
+                        }, next = {
+                            if (task.text.isBlank()) { removeItem(task); focusManager.clearFocus(); keyboard?.hide() } else addItem(task.id)
+                        })
+                    IconButton(onClick = { removeItem(task) }, modifier = Modifier.size(38.dp)) {
+                        Icon(Icons.Rounded.Close, "Remove item", Modifier.size(19.dp), tint = ink.copy(.6f))
+                    }
+                }
+            }
+            if (note.tasks.isNotEmpty()) item(key = "append") {
+                Row(Modifier.clip(CircleShape).clickable(role = Role.Button) { addItem() }.padding(vertical = 12.dp, horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.Add, null, Modifier.size(21.dp), tint = ink.copy(.75f))
+                    Spacer(Modifier.width(9.dp))
+                    Text("Add item", style = MaterialTheme.typography.titleSmall, color = ink.copy(.75f))
+                }
+            }
+            item(key = "space") {
+                val space = if (note.tasks.isEmpty() && note.sticker == null) Modifier.fillParentMaxHeight(.65f) else Modifier.height(112.dp)
+                Box(space.fillMaxWidth().clickable(interactionSource = null, indication = null) { startWriting() })
+            }
+        }
+        Crossfade(targetState = formatting, label = "Writing tools", animationSpec = tween(140),
+            modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background.copy(alpha = .82f))
+                .padding(horizontal = 10.dp, vertical = 6.dp)) { showStyle ->
+            if (showStyle) FormattingBar(editor) { formatting = false }
+            else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                EditorTool("Format", Icons.Rounded.TextFields) { formatting = true; startWriting() }
+                EditorTool("Checklist", Icons.Outlined.CheckBox) { addItem() }
+                EditorTool("Sticker", Icons.Outlined.EmojiEmotions) { openPane(NotePane.Sticker) }
+                EditorTool("Color", Icons.Outlined.Palette) { openPane(NotePane.Color) }
+                EditorTool("Share", Icons.Outlined.Share, enabled = note.hasContent) { shareNote(context, note, model) }
+            }
+        }
+    }
+    pane?.let { active ->
+        NoteMenu(note = note, book = book, model = model, initial = active, onChange = { editor.update(it) },
+            onTrash = { model.moveToTrash(note.id); finish() }, onDismiss = { pane = null })
+    }
+}
+
+@Composable
+private fun WritingField(
+    value: String, hint: String, style: TextStyle, modifier: Modifier = Modifier,
+    onValue: (String) -> Unit, next: (() -> Unit)? = null
+) {
+    val ink = MaterialTheme.colorScheme.onSurface
+    BasicTextField(
+        value = value, onValueChange = onValue, modifier = modifier.fillMaxWidth().semantics { contentDescription = hint },
+        textStyle = style.copy(color = if (style.color == androidx.compose.ui.graphics.Color.Unspecified) ink else style.color),
+        cursorBrush = SolidColor(ink),
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences,
+            imeAction = if (next == null) ImeAction.Default else ImeAction.Next),
+        keyboardActions = KeyboardActions(onNext = { next?.invoke() }),
+        decorationBox = { inner ->
+            Box {
+                if (value.isEmpty()) Text(hint, style = style.copy(color = ink.copy(.46f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                inner()
+            }
+        }
+    )
+}
+
+@Composable
+private fun RowScope.EditorTool(label: String, icon: ImageVector, enabled: Boolean = true, onClick: () -> Unit) {
+    val tint = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else .4f)
+    Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+        .padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Icon(icon, null, Modifier.size(23.dp), tint = tint)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
