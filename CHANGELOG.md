@@ -2,6 +2,21 @@
 
 All notable changes to Noted. Versions follow the GitHub release tags.
 
+## v1.5.0 — in progress (images + motion)
+
+### Motion, part 1 (in `v1.5.0-beta1`)
+- **One motion token file.** Every duration and spring now comes from
+  `ui/theme/Motion.kt`, tuned calm and weighty: nothing overshoots.
+- **Press response.** Cards and pill buttons dip 1.8 % under the finger with a
+  damped spring instead of only showing a ripple.
+- **Staggered entrance.** Notes rise 10 dp and fade in one after another on the
+  first show of a shelf — 28 ms apart, capped at six, and never replayed when you
+  scroll back up.
+- **Calmer navigation.** Screen changes travel a tenth of the width over a
+  longer ease-out, so a back gesture feels like it has mass.
+- **Respects "Remove animations".** With Android's animator scale at 0, every
+  entrance and press response is instant.
+
 ## v1.4.0 — Khmer, and a quieter layout
 
 ### Added
