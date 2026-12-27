@@ -1,5 +1,7 @@
 package com.noted.app
 
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.navigation.NavBackStackEntry
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.runtime.CompositionLocalProvider
 import com.noted.app.ui.theme.LocalNoteMotion
@@ -226,6 +228,12 @@ class MainActivity : ComponentActivity() {
 )
 
 @Composable
+private val FabOrigin = TransformOrigin(.86f, .93f)
+private const val FAB_ORIGIN_SCALE = .18f
+
+private fun isCreating(entry: NavBackStackEntry): Boolean =
+    runCatching { entry.toRoute<EditorRoute>().creating }.getOrDefault(false)
+
 private fun NotebookApp(model: NotesModel, startNoteId: String?, onStartNoteShown: () -> Unit) {
     val nav = rememberNavController()
     // A reminder notification opens straight into its note.
@@ -313,7 +321,33 @@ private fun NotebookApp(model: NotesModel, startNoteId: String?, onStartNoteShow
                 )
                 }
             }
-            composable<EditorRoute> { entry ->
+            // A new note grows out of the + button: the page scales up from the
+            // bottom corner the button sits in, on the same measured curve, and
+            // collapses back into it on the way out. Opening an existing note
+            // keeps the ordinary travel, because that note came from a card.
+            composable<EditorRoute>(
+                enterTransition = {
+                    if (isCreating(targetState)) {
+                        scaleIn(initialScale = FAB_ORIGIN_SCALE, animationSpec = calmTravel(), transformOrigin = FabOrigin) +
+                            fadeIn(tween(180))
+                    } else {
+                        slideInHorizontally(calmTravel()) { it / 7 } + fadeIn(calmFade()) +
+                            scaleIn(initialScale = Calm.RECEDE_SCALE, animationSpec = calmTravel())
+                    }
+                },
+                exitTransition = { fadeOut(tween(240)) },
+                popEnterTransition = {
+                    fadeIn(calmFade()) + scaleIn(initialScale = Calm.RECEDE_SCALE, animationSpec = calmTravel())
+                },
+                popExitTransition = {
+                    if (isCreating(targetState)) {
+                        scaleOut(targetScale = FAB_ORIGIN_SCALE, animationSpec = calmTravel(), transformOrigin = FabOrigin) +
+                            fadeOut(tween(220))
+                    } else {
+                        slideOutHorizontally(calmTravel()) { it / 7 } + fadeOut(tween(240))
+                    }
+                }
+            ) { entry ->
                 CompositionLocalProvider(
                     LocalNoteMotion provides NoteMotion(shared, this)
                 ) {

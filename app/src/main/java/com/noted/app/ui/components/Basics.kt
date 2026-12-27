@@ -2,6 +2,11 @@ package com.noted.app.ui.components
 
 import com.noted.app.data.tr
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.animation.core.snap
 import androidx.compose.ui.graphics.graphicsLayer
 import com.noted.app.ui.theme.bouncy
@@ -11,6 +16,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.noted.app.ui.theme.pressScale
 import androidx.compose.foundation.background
@@ -126,8 +132,10 @@ fun CircleAction(
     fill: Color = MaterialTheme.colorScheme.surfaceContainer, size: Dp = 44.dp,
     content: @Composable () -> Unit
 ) {
-    Box(modifier.size(size).clip(CircleShape).background(fill)
-        .clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = label },
+    val interactions = remember { MutableInteractionSource() }
+    Box(modifier.size(size).pressScale(interactions, pressed = .9f).clip(CircleShape).background(fill)
+        .clickable(interactionSource = interactions, indication = LocalIndication.current,
+            role = Role.Button, onClick = onClick).semantics { contentDescription = label },
         contentAlignment = Alignment.Center) { content() }
 }
 
@@ -256,7 +264,35 @@ enum class DockTab { Notes, Folders, Favorites, Settings }
 
 @Composable
 fun NewNoteButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    CircleAction(tr("New note"), onClick, modifier, fill = Sun, size = 58.dp) {
+    val reduce = rememberReduceMotion()
+    // The button that creates things arrives with a pop of its own, a beat after
+    // the cards have landed.
+    val pop = remember { Animatable(if (reduce) 1f else 0f) }
+    LaunchedEffect(Unit) {
+        if (!reduce) {
+            delay(140)
+            pop.animateTo(1f, bouncy())
+        }
+    }
+    // Tapping it makes it flinch inward so the new page has something to grow
+    // out of: the button reads as the note's beginning, not a button beside it.
+    var tapped by remember { mutableStateOf(false) }
+    val squish by animateFloatAsState(
+        targetValue = if (tapped) .72f else 1f,
+        animationSpec = if (reduce) snap() else bouncy(),
+        label = "New note squish"
+    )
+    CircleAction(
+        tr("New note"),
+        onClick = { tapped = true; onClick() },
+        modifier = modifier.graphicsLayer {
+            val scale = (0.62f + 0.38f * pop.value) * squish
+            scaleX = scale
+            scaleY = scale
+            alpha = pop.value.coerceIn(0f, 1f)
+        },
+        fill = Sun, size = 58.dp
+    ) {
         Canvas(Modifier.size(24.dp)) {
             drawLine(Ink, Offset(2.dp.toPx(), center.y), Offset(size.width-2.dp.toPx(), center.y), 2.8.dp.toPx(), StrokeCap.Round)
             drawLine(Ink, Offset(center.x, 2.dp.toPx()), Offset(center.x, size.height-2.dp.toPx()), 2.8.dp.toPx(), StrokeCap.Round)

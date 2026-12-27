@@ -99,11 +99,12 @@ fun rememberReduceMotion(): Boolean {
 fun Modifier.pressScale(
     source: MutableInteractionSource,
     enabled: Boolean = true,
+    pressed: Float = Calm.PRESS_SCALE,
     reduceMotion: Boolean = rememberReduceMotion()
 ): Modifier {
     val held by source.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (held && enabled && !reduceMotion) Calm.PRESS_SCALE else 1f,
+        targetValue = if (held && enabled && !reduceMotion) pressed else 1f,
         animationSpec = calmSpring(),
         label = "press"
     )
