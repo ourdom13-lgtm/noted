@@ -2,7 +2,8 @@
 
 A calm, offline-first notes app for Android. Notes are cards on coloured paper,
 with checklists, reminders, folders, favourites, a trash bin and a set of little
-stickers. Everything is stored on the device — no account, no network, no ads.
+stickers. An optional 4-digit PIN keeps them private. Everything is stored on the
+device — no account, no network, no ads.
 
 Built with Kotlin and Jetpack Compose.
 
@@ -15,7 +16,8 @@ Built with Kotlin and Jetpack Compose.
 4. Open **Noted** from your app drawer.
 
 Requirements: Android 7.0 (API 24) or newer. Reminders ask for notification
-permission the first time you set one; the app works fully without it.
+permission the first time you set one; the app works fully without it. The app
+lock (Settings → Privacy) is off by default and needs no permission at all.
 
 > Every release is signed with the same key, so newer versions install straight
 > over older ones and keep your notes.

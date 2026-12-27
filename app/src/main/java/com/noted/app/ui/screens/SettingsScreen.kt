@@ -30,6 +30,8 @@ import androidx.compose.material.icons.outlined.EmojiEmotions
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.SettingsBrightness
@@ -44,23 +46,29 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.noted.app.R
 import com.noted.app.data.Appearance
 import com.noted.app.data.Notebook
 import com.noted.app.data.noteCount
+import com.noted.app.security.AppLock
+import com.noted.app.security.LockDelay
 import com.noted.app.ui.components.ActionRow
 import com.noted.app.ui.components.ColorGrid
 import com.noted.app.ui.components.ConfirmDialog
 import com.noted.app.ui.components.HeaderRow
 import com.noted.app.ui.components.NotedSheet
 import com.noted.app.ui.components.PageTitle
+import com.noted.app.ui.components.PinSheet
 import com.noted.app.ui.components.SheetTitle
 import com.noted.app.ui.components.ViewOptionsSheet
 import com.noted.app.ui.components.pageMargin
@@ -68,14 +76,86 @@ import com.noted.app.ui.theme.Ink
 import com.noted.app.ui.theme.Sun
 import com.noted.app.ui.theme.swatch
 import com.noted.app.viewmodel.NotesModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-private enum class Panel { Theme, Sort, Color, Examples }
+private enum class Panel { Theme, Sort, Color, Examples, LockDelay }
+
+// The steps of setting, changing or removing the PIN. Kept here so the sheet
+// only has to know which question to ask next.
+private enum class LockStep { Enable, Confirm, Disable, ChangeVerify, ChangeNew, ChangeConfirm }
 
 @Composable
 fun SettingsScreen(book: Notebook, model: NotesModel, onTrash: () -> Unit) {
     val prefs = book.options
+    val context = LocalContext.current
+    val lock = remember { AppLock.get(context) }
+    val scope = rememberCoroutineScope()
     var panel by rememberSaveable { mutableStateOf<Panel?>(null) }
     var askUndoRestore by rememberSaveable { mutableStateOf(false) }
+    var lockStep by rememberSaveable { mutableStateOf<LockStep?>(null) }
+    var pinError by remember { mutableStateOf<String?>(null) }
+    var firstPin by remember { mutableStateOf("") }
+
+    fun closePinFlow() {
+        lockStep = null
+        firstPin = ""
+        pinError = null
+    }
+
+    fun submitPin(pin: String) {
+        when (lockStep) {
+            LockStep.Enable -> {
+                firstPin = pin
+                pinError = null
+                lockStep = LockStep.Confirm
+            }
+            LockStep.Confirm -> if (pin == firstPin) {
+                scope.launch {
+                    withContext(Dispatchers.Default) { lock.setPin(pin) }
+                    closePinFlow()
+                    model.notifyUser("App lock is on. Noted asks for your PIN each time it opens.")
+                }
+            } else {
+                firstPin = ""
+                pinError = "Those PINs didn't match. Choose it again."
+                lockStep = LockStep.Enable
+            }
+            LockStep.Disable -> scope.launch {
+                val matches = withContext(Dispatchers.Default) { lock.check(pin) }
+                if (matches) {
+                    lock.removePin()
+                    closePinFlow()
+                    model.notifyUser("App lock is off")
+                } else pinError = "Wrong PIN. Try again."
+            }
+            LockStep.ChangeVerify -> scope.launch {
+                val matches = withContext(Dispatchers.Default) { lock.check(pin) }
+                if (matches) {
+                    pinError = null
+                    lockStep = LockStep.ChangeNew
+                } else pinError = "Wrong PIN. Try again."
+            }
+            LockStep.ChangeNew -> {
+                firstPin = pin
+                pinError = null
+                lockStep = LockStep.ChangeConfirm
+            }
+            LockStep.ChangeConfirm -> if (pin == firstPin) {
+                scope.launch {
+                    withContext(Dispatchers.Default) { lock.setPin(pin) }
+                    closePinFlow()
+                    model.notifyUser("Your PIN was changed")
+                }
+            } else {
+                firstPin = ""
+                pinError = "Those PINs didn't match. Choose it again."
+                lockStep = LockStep.ChangeNew
+            }
+            null -> Unit
+        }
+    }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         uri?.let { model.exportTo(it) }
     }
@@ -106,6 +186,38 @@ fun SettingsScreen(book: Notebook, model: NotesModel, onTrash: () -> Unit) {
                         Switch(checked = prefs.showDates, onCheckedChange = null, colors = SwitchDefaults.colors(
                             checkedThumbColor = Ink, checkedTrackColor = Sun, checkedBorderColor = Sun))
                     }) { model.options(prefs.copy(showDates = !prefs.showDates)) }
+                }
+            }
+            item {
+                SettingGroup("Privacy") {
+                    ActionRow("App lock", Icons.Outlined.Lock, trailing = {
+                        Switch(checked = lock.enabled, onCheckedChange = null, colors = SwitchDefaults.colors(
+                            checkedThumbColor = Ink, checkedTrackColor = Sun, checkedBorderColor = Sun))
+                    }) {
+                        pinError = null
+                        firstPin = ""
+                        lockStep = if (lock.enabled) LockStep.Disable else LockStep.Enable
+                    }
+                    if (lock.enabled) {
+                        ActionRow("Lock after", Icons.Outlined.Schedule, trailing = { Value(lock.delay.label) }) {
+                            panel = Panel.LockDelay
+                        }
+                        ActionRow("Change PIN", Icons.Outlined.Dialpad, trailing = { Arrow() }) {
+                            pinError = null
+                            lockStep = LockStep.ChangeVerify
+                        }
+                        ActionRow("Note titles in notifications", Icons.Outlined.NotificationsActive, trailing = {
+                            Switch(checked = lock.titlesInNotifications, onCheckedChange = null, colors = SwitchDefaults.colors(
+                                checkedThumbColor = Ink, checkedTrackColor = Sun, checkedBorderColor = Sun))
+                        }) { lock.setTitlesInNotifications(!lock.titlesInNotifications) }
+                        Text(
+                            "A 4-digit PIN keeps the notes on this phone private. There is no way to recover it, " +
+                                "so keep a backup of your notes somewhere safe.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp)
+                        )
+                    }
                 }
             }
             item {
@@ -149,6 +261,16 @@ fun SettingsScreen(book: Notebook, model: NotesModel, onTrash: () -> Unit) {
             }
         }
         Panel.Sort -> ViewOptionsSheet(prefs, model::options) { panel = null }
+        Panel.LockDelay -> NotedSheet({ panel = null }) {
+            SheetTitle("Lock after", { panel = null }, subtitle = "How long Noted may sit in the background")
+            LockDelay.entries.forEach { choice ->
+                val selected = lock.delay == choice
+                ActionRow(choice.label, Icons.Outlined.Schedule, trailing = {
+                    Box(Modifier.size(21.dp).border(if (selected) 6.dp else 1.5.dp,
+                        if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape))
+                }) { lock.setDelay(choice); panel = null }
+            }
+        }
         Panel.Color -> NotedSheet({ panel = null }) {
             SheetTitle("Default note color", { panel = null })
             ColorGrid(prefs.defaultColor) { model.options(prefs.copy(defaultColor = it)); panel = null }
@@ -156,6 +278,25 @@ fun SettingsScreen(book: Notebook, model: NotesModel, onTrash: () -> Unit) {
         Panel.Examples -> ConfirmDialog("Remove example notes?", "Only untouched examples will move to the trash. Your own notes and edited examples will stay.",
             "Remove", { panel = null }) { panel = null; model.removeExamples() }
         null -> Unit
+    }
+    lockStep?.let { step ->
+        val title = when (step) {
+            LockStep.Enable -> "Set a PIN"
+            LockStep.Confirm -> "One more time"
+            LockStep.Disable -> "Turn off app lock"
+            LockStep.ChangeVerify -> "Enter your current PIN"
+            LockStep.ChangeNew -> "New PIN"
+            LockStep.ChangeConfirm -> "One more time"
+        }
+        val subtitle = when (step) {
+            LockStep.Enable -> "Choose 4 digits you'll remember. It can't be recovered later."
+            LockStep.Confirm -> "Type the same 4 digits again."
+            LockStep.Disable -> "Confirm it's you before the lock comes off."
+            LockStep.ChangeVerify -> "Then choose a new one."
+            LockStep.ChangeNew -> "Choose 4 new digits."
+            LockStep.ChangeConfirm -> "Type the new PIN again."
+        }
+        PinSheet(title, subtitle, pinError, onPin = { pin -> submitPin(pin) }, onDismiss = { closePinFlow() })
     }
     if (model.transferring) AlertDialog(onDismissRequest = {}, confirmButton = {}, text = {
         Row(verticalAlignment = Alignment.CenterVertically) {

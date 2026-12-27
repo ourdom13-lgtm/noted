@@ -17,6 +17,7 @@ import androidx.core.content.ContextCompat
 import com.noted.app.MainActivity
 import com.noted.app.R
 import com.noted.app.data.Note
+import com.noted.app.security.AppLock
 import org.json.JSONObject
 
 /**
@@ -146,11 +147,14 @@ class ReminderReceiver : BroadcastReceiver() {
             context, noteId.hashCode(), open,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        // With app lock on, the note's own words stay out of the notification
+        // shade unless the user asked for them there.
+        val titled = AppLock.titlesVisible(context)
         val notification = NotificationCompat.Builder(context, ReminderScheduler.CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(label)
-            .setContentText("Reminder from Noted")
-            .setStyle(NotificationCompat.BigTextStyle().bigText(label))
+            .setContentTitle(if (titled) label else "Noted reminder")
+            .setContentText(if (titled) "Reminder from Noted" else "Tap to open — your PIN is needed")
+            .apply { if (titled) setStyle(NotificationCompat.BigTextStyle().bigText(label)) }
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setAutoCancel(true)

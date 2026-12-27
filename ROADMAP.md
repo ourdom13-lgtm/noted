@@ -1,6 +1,6 @@
 # Roadmap
 
-Current release: **v1.2.0** (`com.noted.app`, minSdk 24, targetSdk 36). See
+Current release: **v1.3.0** (`com.noted.app`, minSdk 24, targetSdk 36). See
 [CHANGELOG.md](CHANGELOG.md) for what shipped and when.
 
 ## Where the app stands today
@@ -12,13 +12,13 @@ Everything below already works, offline, on-device:
 | Notes | title + rich body (bold / italic / underline / strikethrough as character ranges), 10 paper colours, 13 sticker illustrations |
 | Checklists | task items inside a note, tap to tick, progress previews on cards |
 | Organising | folders with colour tints, pin to top, favourites shelf, search across titles/bodies/tasks |
-| Safety | soft delete with trash + restore, permanent delete, undo/redo inside the editor, JSON backup export & restore via the system file picker |
+| Safety | soft delete with trash + restore, permanent delete, undo/redo inside the editor, JSON backup export & restore via the system file picker, optional 4-digit PIN app lock |
 | Look & feel | light/dark/device theme, grid or list, sort by edited/created/title, DM Sans typography, custom launcher icon |
 | Sharing | share a note as plain text through the Android share sheet |
 | Engineering | single `NotesModel` store persisted in DataStore, 3 unit-test suites, GitHub Actions builds and publishes a signed APK per tag |
 
-What is *not* there yet — no reminders, no images/attachments, no tags, no app lock,
-no widget, no tablet layout, no localisation, no Play-ready signing.
+What is *not* there yet — no images/attachments, no tags, no widget, no tablet
+layout, no localisation, no Play-ready signing, no encryption of the stored file.
 
 ---
 
@@ -30,6 +30,9 @@ no widget, no tablet layout, no localisation, no Play-ready signing.
   the bottom dock.
 - **v1.2.0** — Tier 2 item 7: reminders with a notification, Today / Next 7 days
   filters, boot re-arming, plus 8 new unit tests for the date maths.
+- **v1.3.0** — Tier 2 item 10: a 4-digit PIN app lock with an auto-lock delay,
+  notification titles hidden while locked, no recents preview, and 8 unit tests
+  pinning the PBKDF2 hashing to published vectors.
 
 ## Tier 1 — quick wins (half a day each, low risk)
 
@@ -63,8 +66,11 @@ no widget, no tablet layout, no localisation, no Play-ready signing.
    This is where the `coil` dependency becomes useful again.
 9. **Tags / `#hashtags`.** Cheaper than folders and better for cross-cutting
    themes: parse `#tag` in the body, add a tag filter row above the grid.
-10. **App lock.** Biometric or PIN gate on launch (AndroidX `biometric`), with
-    an option to require it for the trash only. Big privacy win, tiny UI.
+~~10. **App lock.** Biometric or PIN gate on launch (AndroidX `biometric`), with
+    an option to require it for the trash only. Big privacy win, tiny UI.~~
+    *Shipped as a PIN gate in v1.3.0. Fingerprint unlock was left out on purpose:
+    `androidx.biometric` needs `FragmentActivity` and a keystore-bound key, which
+    is a release of its own. It is still on the list below.*
 11. **Home-screen widget.** Glance: a 2×2 "quick note" tile that opens straight
     into a new note, plus a 4×2 list of pinned notes. Very visible upgrade.
 12. **Localisation, starting with Khmer.** Every string is hardcoded in Kotlin
@@ -96,6 +102,8 @@ no widget, no tablet layout, no localisation, no Play-ready signing.
   gives you a second install channel with automatic updates.
 - **Dependabot** for Gradle dependencies and GitHub Actions, so the versions in
   `app/build.gradle.kts` do not silently rot.
+- **Fingerprint unlock** alongside the PIN, and lock for the trash only
+  (`androidx.biometric` + `FragmentActivity`, keystore-bound key).
 - **Baseline profile** for faster cold start (a few hundred ms on older phones).
 - **Fix the deprecation warnings** (`jvmTarget` DSL, `Icons.Outlined.StickyNote2`)
   so the build log stays clean.
@@ -111,7 +119,7 @@ Everything below was picked to be built, in this order:
 | --- | --- |
 | v1.1.0 ✅ | Smaller APK, trash auto-empty, enforced tests, undoable restore, motion pass |
 | v1.2.0 ✅ | **Reminders / due dates** — date row on a note, local notification, Today / Next 7 days filters |
-| v1.3.0 | **App lock** (item 10) — biometric or PIN gate, optional lock for the trash only |
+| v1.3.0 ✅ | **App lock** (item 10) — 4-digit PIN, auto-lock delay, titles hidden in notifications |
 | v1.4.0 | **Localisation** (item 12) — extract every hardcoded string, ship English + Khmer |
 | after that | Images/attachments (8), tags (9), widget (11), then the Tier 3 bets |
 

@@ -2,6 +2,8 @@ package com.noted.app
 
 import android.content.Intent
 import android.os.Bundle
+import android.os.SystemClock
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -76,21 +78,45 @@ import com.noted.app.ui.components.PillButton
 import com.noted.app.ui.screens.EditorScreen
 import com.noted.app.ui.screens.FoldersScreen
 import com.noted.app.ui.screens.HomeScreen
+import com.noted.app.ui.screens.LockScreen
 import com.noted.app.ui.screens.SettingsScreen
 import com.noted.app.ui.screens.Shelf
 import com.noted.app.notify.ReminderScheduler
+import com.noted.app.security.AppLock
 import com.noted.app.ui.theme.AgonAppTheme
 import com.noted.app.viewmodel.NotesModel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.serialization.Serializable
 
+// Identifies this process: a new value means Android restarted the app, which is
+// a cold start and always needs the PIN again.
+private val PROCESS_ID: String = java.util.UUID.randomUUID().toString()
+private const val STATE_PROCESS = "lock-process"
+private const val STATE_UNLOCKED = "unlocked"
+
 class MainActivity : ComponentActivity() {
     // Set when the app is opened by tapping a reminder notification.
     private var pendingNoteId by mutableStateOf<String?>(null)
 
+    private lateinit var lock: AppLock
+
+    // Read by the UI: while true the notebook is never composed.
+    private var locked by mutableStateOf(false)
+
+    // When the app last went to the background, and whether it has been away.
+    private var leftAt = 0L
+    private var wasAway = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        lock = AppLock.get(this)
+        // A cold start always asks for the PIN; the delay only covers coming back
+        // from the background. A rotation inside the same process keeps the app
+        // unlocked (the token changes when the process is recreated, so a fresh
+        // process still asks).
+        val sameProcess = savedInstanceState?.getString(STATE_PROCESS) == PROCESS_ID
+        locked = lock.enabled && !(sameProcess && savedInstanceState?.getBoolean(STATE_UNLOCKED) == true)
         pendingNoteId = intent?.getStringExtra(ReminderScheduler.EXTRA_NOTE)
         ReminderScheduler.ensureChannel(this)
         setContent {
@@ -108,13 +134,49 @@ class MainActivity : ComponentActivity() {
                     isAppearanceLightNavigationBars = !dark
                 }
             }
+            // While the lock is on, Noted is hidden from the recent-apps
+            // preview so the last note isn't readable in the switcher.
+            LaunchedEffect(lock.enabled) { applyPrivacyFlag() }
             AgonAppTheme(darkTheme = dark) {
                 Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
-                    if (!ready) LoadingScreen(model)
-                    else NotebookApp(model, pendingNoteId) { pendingNoteId = null }
+                    when {
+                        !ready -> LoadingScreen(model)
+                        lock.enabled && locked -> LockScreen(lock) { locked = false }
+                        else -> NotebookApp(model, pendingNoteId) { pendingNoteId = null }
+                    }
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (wasAway && lock.enabled) {
+            val away = SystemClock.elapsedRealtime() - leftAt
+            if (away >= lock.delay.millis) locked = true
+        }
+        wasAway = false
+        applyPrivacyFlag()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Rotating or resizing is not "leaving the app".
+        if (isChangingConfigurations) return
+        if (!lock.enabled) return
+        leftAt = SystemClock.elapsedRealtime()
+        wasAway = true
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(STATE_PROCESS, PROCESS_ID)
+        outState.putBoolean(STATE_UNLOCKED, lock.enabled && !locked)
+    }
+
+    private fun applyPrivacyFlag() {
+        if (lock.enabled) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
     }
 
     override fun onNewIntent(intent: Intent) {

@@ -2,6 +2,41 @@
 
 All notable changes to Noted. Versions follow the GitHub release tags.
 
+## v1.3.0 — app lock
+
+### Added
+- **App lock.** A 4-digit PIN now stands in front of the notebook. Turn it on in
+  **Settings → Privacy → App lock**; the app asks for it the next time it opens.
+  Nothing inside Noted is drawn until the PIN is accepted, so a note can't flash
+  up on the screen for a moment while the app starts.
+- **Lock after** — choose how long Noted may sit in the background before it asks
+  again: immediately (the default), 30 seconds, 1 minute or 5 minutes. Rotating
+  the phone is not "leaving the app" and does not re-lock it.
+- **Change PIN** and turning the lock off both require the current PIN.
+- **Note titles in notifications** — with the lock on, reminder notifications say
+  "Noted reminder" instead of the note's title, so the lock screen isn't undone by
+  the notification shade. Turn the title back on in Settings → Privacy if you
+  prefer it.
+- The app is hidden from the recent-apps preview while the lock is on, so the
+  last note isn't readable in the switcher.
+
+### Notes
+- The PIN is stored as a salted PBKDF2-HMAC-SHA256 hash (120,000 rounds) and is
+  never written as text, never leaves the phone and is **not** included in a JSON
+  backup — restoring a backup can never turn the lock on or off.
+- Five wrong tries pause entry for 30 seconds, which makes guessing all 10,000
+  PINs by hand pointless.
+- **There is no PIN recovery**, by design. If it is forgotten the only way back in
+  is clearing Noted's data in Android Settings, which also deletes the notes on
+  that phone — the lock screen says so plainly under "Forgot your PIN?".
+- The lock hides the app's contents; it does not encrypt the stored notebook.
+  Someone with a rooted phone and the app's private files could still read them.
+  File-level encryption is a separate, bigger job.
+
+### Engineering
+- 8 new unit tests pin the PIN hashing to published PBKDF2 test vectors, so a
+  mistake in the hashing shows up in CI instead of in the field. 34 tests total.
+
 ## v1.2.0 — reminders
 
 ### Added
