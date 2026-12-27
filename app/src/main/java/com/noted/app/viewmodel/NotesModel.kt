@@ -215,7 +215,7 @@ class NotesModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun importFrom(uri: Uri) {
-        transfer("Couldn’t open this Noted backup") {
+        transfer("Couldn’t open this Notepad backup") {
             incoming = withContext(Dispatchers.IO) {
                 val source = requireNotNull(resolver.openInputStream(uri)).bufferedReader().use { reader ->
                     val buf = CharArray(8192)

@@ -2,6 +2,15 @@
 
 All notable changes to Noted. Versions follow the GitHub release tags.
 
+## v1.3.1 — the app is now called Notepad
+
+### Changed
+- **The app is renamed to Notepad** — launcher label, in-app title, lock screen,
+  reminder notifications, backup file name and this README. The package id stays
+  `com.noted.app`, so this installs straight over v1.3.0 and keeps your notes,
+  folders, reminders and PIN.
+- Nothing else changed: same features, same 2.5 MB download, same signing key.
+
 ## v1.3.0 — app lock
 
 ### Added

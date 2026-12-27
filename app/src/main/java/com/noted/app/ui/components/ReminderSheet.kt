@@ -80,7 +80,7 @@ fun ReminderSheet(note: Note, onDismiss: () -> Unit, onSet: (Long?) -> Unit) {
         }
         Spacer(Modifier.height(8.dp))
         Text(
-            "Reminders run on this device. If notifications are turned off for Noted, the reminder is saved but nothing pops up.",
+            "Reminders run on this device. If notifications are turned off for Notepad, the reminder is saved but nothing pops up.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }

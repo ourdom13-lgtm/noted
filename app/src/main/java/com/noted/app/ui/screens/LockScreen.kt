@@ -109,7 +109,7 @@ fun LockScreen(lock: AppLock, onUnlocked: () -> Unit) {
             Spacer(Modifier.weight(1f))
             Image(painterResource(R.drawable.noted_logo), null, Modifier.size(54.dp))
             Spacer(Modifier.height(18.dp))
-            Text("Noted is locked", style = MaterialTheme.typography.headlineSmall)
+            Text("Notepad is locked", style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(7.dp))
             Text(
                 if (blockedFor > 0L) "Too many attempts" else "Enter your 4-digit PIN",
@@ -150,7 +150,7 @@ fun LockScreen(lock: AppLock, onUnlocked: () -> Unit) {
         text = {
             Text(
                 "Your PIN isn't stored anywhere, so it can't be recovered or emailed to you. " +
-                    "The only way back in is to clear Noted's data in Android Settings → Apps → Noted → Storage. " +
+                    "The only way back in is to clear Notepad's data in Android Settings → Apps → Notepad → Storage. " +
                     "That also deletes the notes on this phone, so restore a backup afterwards if you have one."
             )
         },

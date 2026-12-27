@@ -152,8 +152,8 @@ class ReminderReceiver : BroadcastReceiver() {
         val titled = AppLock.titlesVisible(context)
         val notification = NotificationCompat.Builder(context, ReminderScheduler.CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(if (titled) label else "Noted reminder")
-            .setContentText(if (titled) "Reminder from Noted" else "Tap to open — your PIN is needed")
+            .setContentTitle(if (titled) label else "Notepad reminder")
+            .setContentText(if (titled) "Reminder from Notepad" else "Tap to open — your PIN is needed")
             .apply { if (titled) setStyle(NotificationCompat.BigTextStyle().bigText(label)) }
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)

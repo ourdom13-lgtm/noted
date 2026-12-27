@@ -1,6 +1,6 @@
 # Roadmap
 
-Current release: **v1.3.0** (`com.noted.app`, minSdk 24, targetSdk 36). See
+Current release: **v1.3.1** (the app is now called Notepad) (`com.noted.app`, minSdk 24, targetSdk 36). See
 [CHANGELOG.md](CHANGELOG.md) for what shipped and when.
 
 ## Where the app stands today
@@ -30,6 +30,7 @@ layout, no localisation, no Play-ready signing, no encryption of the stored file
   the bottom dock.
 - **v1.2.0** — Tier 2 item 7: reminders with a notification, Today / Next 7 days
   filters, boot re-arming, plus 8 new unit tests for the date maths.
+- **v1.3.1** — renamed to Notepad (package id unchanged, so updates are seamless).
 - **v1.3.0** — Tier 2 item 10: a 4-digit PIN app lock with an auto-lock delay,
   notification titles hidden while locked, no recents preview, and 8 unit tests
   pinning the PBKDF2 hashing to published vectors.

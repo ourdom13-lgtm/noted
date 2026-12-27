@@ -158,7 +158,7 @@ fun HomeScreen(
                         Shelf.All -> {
                             Image(painterResource(R.drawable.noted_logo), null, Modifier.size(41.dp))
                             Spacer(Modifier.width(11.dp))
-                            Text("Noted", style = MaterialTheme.typography.displaySmall, modifier = Modifier.weight(1f), maxLines = 1)
+                            Text("Notepad", style = MaterialTheme.typography.displaySmall, modifier = Modifier.weight(1f), maxLines = 1)
                         }
                         Shelf.Favorites -> PageTitle("Favorites")
                         Shelf.Trash -> PageTitle("Trash")

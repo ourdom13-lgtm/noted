@@ -116,7 +116,7 @@ fun SettingsScreen(book: Notebook, model: NotesModel, onTrash: () -> Unit) {
                 scope.launch {
                     withContext(Dispatchers.Default) { lock.setPin(pin) }
                     closePinFlow()
-                    model.notifyUser("App lock is on. Noted asks for your PIN each time it opens.")
+                    model.notifyUser("App lock is on. Notepad asks for your PIN each time it opens.")
                 }
             } else {
                 firstPin = ""
@@ -165,7 +165,7 @@ fun SettingsScreen(book: Notebook, model: NotesModel, onTrash: () -> Unit) {
     }
     fun pickBackup(create: Boolean) {
         try {
-            if (create) save.launch("Noted backup.json")
+            if (create) save.launch("Notepad backup.json")
             else open.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
         } catch (_: ActivityNotFoundException) {
             model.notifyUser("No file picker is available on this device")
@@ -263,7 +263,7 @@ fun SettingsScreen(book: Notebook, model: NotesModel, onTrash: () -> Unit) {
         }
         Panel.Sort -> ViewOptionsSheet(prefs, model::options) { panel = null }
         Panel.LockDelay -> NotedSheet({ panel = null }) {
-            SheetTitle("Lock after", { panel = null }, subtitle = "How long Noted may sit in the background")
+            SheetTitle("Lock after", { panel = null }, subtitle = "How long Notepad may sit in the background")
             LockDelay.entries.forEach { choice ->
                 val selected = lock.delay == choice
                 ActionRow(choice.label, Icons.Outlined.Schedule, trailing = {
