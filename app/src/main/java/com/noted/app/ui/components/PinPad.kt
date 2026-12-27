@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.IntOffset
 import com.noted.app.ui.theme.bouncy
 import com.noted.app.ui.theme.rememberReduceMotion
 import kotlin.math.roundToInt
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

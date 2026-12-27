@@ -209,6 +209,7 @@ fun TaskBox(done: Boolean, modifier: Modifier = Modifier, side: Dp = 16.dp) {
     }
 }
 
+@Composable
 fun StickerArt(sticker: Sticker, modifier: Modifier = Modifier, description: String? = null) {
     val resource = when (sticker) {
         Sticker.Japan -> R.drawable.art_japan
