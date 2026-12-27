@@ -4,6 +4,12 @@ import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.runtime.CompositionLocalProvider
 import com.noted.app.ui.theme.LocalNoteMotion
 import com.noted.app.ui.theme.NoteMotion
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import com.noted.app.ui.theme.rememberReduceMotion
 import com.noted.app.ui.theme.calmFade
 import com.noted.app.ui.theme.calmRise
 import com.noted.app.data.Lang
@@ -30,6 +36,12 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -370,15 +382,66 @@ private fun Dashboard(
 
 @Composable
 private fun LoadingScreen(model: NotesModel) {
-    Column(
-        Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Image(painterResource(R.drawable.noted_logo), null, Modifier.size(68.dp))
+    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 26.dp)) {
+        Image(painterResource(R.drawable.noted_logo), null, Modifier.size(56.dp).align(Alignment.CenterHorizontally))
+        Spacer(Modifier.height(20.dp))
         if (model.loadFailed) {
-            Text(tr("Couldn’t open your notes"), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-            Text(tr("Check your device storage and try again. Your data hasn’t been replaced."), textAlign = TextAlign.Center)
-            PillButton(tr("Try again"), onClick = model::load)
-        } else CircularProgressIndicator(modifier = Modifier.size(26.dp), strokeWidth = 2.5.dp)
+            Column(
+                Modifier.fillMaxWidth().padding(top = 40.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp), horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(tr("Couldn’t open your notes"), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+                Text(tr("Check your device storage and try again. Your data hasn’t been replaced."), textAlign = TextAlign.Center)
+                PillButton(tr("Try again"), onClick = model::load)
+            }
+        } else SkeletonNotes()
     }
 }
+
+/**
+ * The first thing the app shows is a sketch of itself: paper-shaped blocks where
+ * the notes will be, breathing in sequence. A spinner says "wait"; this says
+ * "your notes are here, they are just settling in".
+ */
+@Composable
+private fun SkeletonNotes() {
+    val tint = MaterialTheme.colorScheme.onSurface
+    val reduce = rememberReduceMotion()
+    val rows = listOf(listOf(104.dp, 128.dp), listOf(126.dp, 96.dp), listOf(98.dp, 122.dp))
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        rows.forEachIndexed { row, heights ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                heights.forEachIndexed { column, height ->
+                    SkeletonCard(height, phase = row * 2 + column, tint = tint, reduce = reduce, modifier = Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SkeletonCard(height: Dp, phase: Int, tint: Color, reduce: Boolean, modifier: Modifier = Modifier) {
+    val alpha = if (reduce) .55f else {
+        val pulse = rememberInfiniteTransition(label = "skeleton")
+        val value by pulse.animateFloat(
+            initialValue = .40f, targetValue = .74f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(1100, delayMillis = phase * 90, easing = LinearOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "block"
+        )
+        value
+    }
+    Column(
+        modifier.height(height).clip(MaterialTheme.shapes.large)
+            .background(tint.copy(alpha = alpha * .12f)).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(9.dp)
+    ) {
+        Box(Modifier.fillMaxWidth(.60f).height(11.dp).clip(RoundedCornerShape(4.dp)).background(tint.copy(alpha = alpha * .26f)))
+        Spacer(Modifier.height(2.dp))
+        Box(Modifier.fillMaxWidth(.92f).height(8.dp).clip(RoundedCornerShape(4.dp)).background(tint.copy(alpha = alpha * .16f)))
+        Box(Modifier.fillMaxWidth(.74f).height(8.dp).clip(RoundedCornerShape(4.dp)).background(tint.copy(alpha = alpha * .16f)))
+    }
+}
+

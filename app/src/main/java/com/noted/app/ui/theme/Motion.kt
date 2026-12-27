@@ -40,6 +40,14 @@ object Calm {
     const val RISE_DP = 10f
 }
 
+/**
+ * Input feedback: a tick, a PIN dot, a chip. This is the one place that is
+ * allowed to overshoot — the thing you touched should feel like it reacted to
+ * you, not like it glided. Navigation stays on [calmSpring]; nothing that moves
+ * the user's eye across the screen bounces.
+ */
+fun <T> bouncy(): SpringSpec<T> = spring(dampingRatio = 0.58f, stiffness = 520f)
+
 /** Settling: cards, sheets, buttons. Damping 1 means no overshoot at all. */
 fun <T> calmSpring(): SpringSpec<T> = spring(dampingRatio = 1f, stiffness = 260f)
 

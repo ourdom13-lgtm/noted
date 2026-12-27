@@ -1,6 +1,13 @@
 package com.noted.app.ui.components
 
 import com.noted.app.data.tr
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import com.noted.app.ui.theme.bouncy
+import com.noted.app.ui.theme.rememberReduceMotion
+import kotlin.math.roundToInt
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -39,11 +46,27 @@ import com.noted.app.security.PinHash
 @Composable
 fun PinDots(filled: Int, error: Boolean = false, modifier: Modifier = Modifier) {
     val active = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+    val reduce = rememberReduceMotion()
+    // A wrong PIN shakes the row and turns the dots red: the failure has to be
+    // felt as well as read.
+    val shake = remember { Animatable(0f) }
+    LaunchedEffect(error) {
+        if (!error || reduce) return@LaunchedEffect
+        repeat(3) {
+            shake.animateTo(1f, tween(58))
+            shake.animateTo(-1f, tween(58))
+        }
+        shake.animateTo(0f, tween(70))
+    }
+    val travel = with(LocalDensity.current) { 6.dp.toPx() }
+    Row(
+        modifier.offset { IntOffset((shake.value * travel).roundToInt(), 0) },
+        horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically
+    ) {
         repeat(PinHash.LENGTH) { index ->
             val on = index < filled
             // The newest dot grows a little, so typing feels responsive.
-            val size by animateDpAsState(if (on) 16.dp else 13.dp, label = "pin dot")
+            val size by animateDpAsState(if (on) 16.dp else 13.dp, bouncy(), label = "pin dot")
             Box(
                 Modifier.size(16.dp),
                 contentAlignment = Alignment.Center

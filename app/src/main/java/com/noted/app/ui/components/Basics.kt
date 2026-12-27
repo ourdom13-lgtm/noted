@@ -2,6 +2,11 @@ package com.noted.app.ui.components
 
 import com.noted.app.data.tr
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.ui.graphics.graphicsLayer
+import com.noted.app.ui.theme.bouncy
+import com.noted.app.ui.theme.rememberReduceMotion
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -162,21 +167,48 @@ fun MoreDots(color: Color = MaterialTheme.colorScheme.onSurface) {
 fun TaskBox(done: Boolean, modifier: Modifier = Modifier, side: Dp = 16.dp) {
     val ink = MaterialTheme.colorScheme.onSurface
     val tick = MaterialTheme.colorScheme.onPrimary
-    val progress by animateFloatAsState(if (done) 1f else 0f, tween(130), label = "Check task")
-    Canvas(modifier.size(side)) {
+    val reduce = rememberReduceMotion()
+    // The box fills with a small overshoot, then the tick draws itself along the
+    // two strokes. Ticking something off is the one moment the app is allowed to
+    // feel springy.
+    val fill by animateFloatAsState(
+        targetValue = if (done) 1f else 0f,
+        animationSpec = if (reduce) snap() else bouncy(),
+        label = "Check fill"
+    )
+    val draw by animateFloatAsState(
+        targetValue = if (done) 1f else 0f,
+        animationSpec = if (reduce) snap() else tween(210, delayMillis = 70, easing = LinearOutSlowInEasing),
+        label = "Check stroke"
+    )
+    Canvas(modifier.size(side).graphicsLayer {
+        val pop = 1f + (fill - 1f).coerceIn(0f, .22f) * .5f
+        scaleX = pop
+        scaleY = pop
+    }) {
         val u = size.width / 16f
         val inset = .87f * u
-        drawRoundRect(ink, Offset(inset, inset), Size(size.width - inset*2, size.height - inset*2),
-            CornerRadius(3.75f*u), style = Stroke(1.7f*u, join = StrokeJoin.Round))
-        if (progress > 0f) {
-            drawRoundRect(ink, cornerRadius = CornerRadius(4.5f * u), alpha = progress)
-            drawLine(tick, Offset(4.1f*u, 8.3f*u), Offset(7*u, 11.1f*u), 1.65f*u, StrokeCap.Round, alpha = progress)
-            drawLine(tick, Offset(7*u, 11.1f*u), Offset(12.1f*u, 5.15f*u), 1.65f*u, StrokeCap.Round, alpha = progress)
+        drawRoundRect(ink, Offset(inset, inset), Size(size.width - inset * 2, size.height - inset * 2),
+            CornerRadius(3.75f * u), style = Stroke(1.7f * u, join = StrokeJoin.Round))
+        if (fill > 0f) {
+            drawRoundRect(ink, cornerRadius = CornerRadius(4.5f * u), alpha = fill.coerceIn(0f, 1f))
+        }
+        if (draw > 0f) {
+            // Two strokes, drawn in order: down-stroke then up-stroke.
+            val a = Offset(4.1f * u, 8.3f * u)
+            val b = Offset(7f * u, 11.1f * u)
+            val c = Offset(12.1f * u, 5.15f * u)
+            val first = (draw / .42f).coerceIn(0f, 1f)
+            val second = ((draw - .42f) / .58f).coerceIn(0f, 1f)
+            val tip = Offset(
+                a.x + (b.x - a.x) * first + (c.x - b.x) * second,
+                a.y + (b.y - a.y) * first + (c.y - b.y) * second
+            )
+            drawLine(tick, a, tip, 1.65f * u, StrokeCap.Round, alpha = draw.coerceIn(0f, 1f))
         }
     }
 }
 
-@Composable
 fun StickerArt(sticker: Sticker, modifier: Modifier = Modifier, description: String? = null) {
     val resource = when (sticker) {
         Sticker.Japan -> R.drawable.art_japan
