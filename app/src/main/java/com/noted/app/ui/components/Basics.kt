@@ -16,6 +16,10 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import com.noted.app.ui.theme.FabBounds
+import com.noted.app.ui.theme.FAB_DOCK
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.noted.app.ui.theme.pressScale
@@ -263,7 +267,7 @@ fun EmptyState(
 enum class DockTab { Notes, Folders, Favorites, Settings }
 
 @Composable
-fun NewNoteButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun NewNoteButton(onClick: () -> Unit, modifier: Modifier = Modifier, sharedKey: String? = null) {
     val reduce = rememberReduceMotion()
     // The button that creates things arrives with a pop of its own, a beat after
     // the cards have landed.
@@ -285,7 +289,11 @@ fun NewNoteButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     CircleAction(
         tr("New note"),
         onClick = { tapped = true; onClick() },
-        modifier = modifier.graphicsLayer {
+        modifier = modifier
+            // Publish this button's rectangle: the new-note page is clipped to it
+            // and grows out of it.
+            .onGloballyPositioned { if (sharedKey != null) FabBounds[sharedKey] = it.boundsInRoot() }
+            .graphicsLayer {
             val scale = (0.62f + 0.38f * pop.value) * squish
             scaleX = scale
             scaleY = scale
@@ -307,7 +315,7 @@ fun Dock(selected: DockTab, onSelect: (DockTab) -> Unit, onNew: () -> Unit) {
         Row(Modifier.fillMaxWidth().heightIn(min = 76.dp).padding(horizontal = 6.dp).selectableGroup(),
             verticalAlignment = Alignment.CenterVertically) {
             DockTab.entries.forEachIndexed { index, tab ->
-                if (index == 2) Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { NewNoteButton(onNew) }
+                if (index == 2) Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { NewNoteButton(onNew, sharedKey = FAB_DOCK) }
                 val active = selected == tab
                 val tint by animateColorAsState(if (active) MaterialTheme.colorScheme.onSurface
                     else MaterialTheme.colorScheme.onSurfaceVariant, tween(150), label = "Selected tab")

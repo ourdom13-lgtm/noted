@@ -7,10 +7,16 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import com.noted.app.ui.theme.noteSharedBounds
+import androidx.compose.animation.core.Animatable
+import com.noted.app.ui.theme.FabBounds
+import com.noted.app.ui.theme.revealFromButton
+import com.noted.app.ui.theme.calmTravel
+import com.noted.app.ui.theme.rememberReduceMotion
 import com.noted.app.ui.theme.noteKey
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -133,6 +139,11 @@ fun EditorScreen(route: EditorRoute, book: Notebook, model: NotesModel, onFinish
     var focusTask by remember { mutableStateOf<String?>(null) }
     var formatting by rememberSaveable { mutableStateOf(false) }
     var showReminder by rememberSaveable { mutableStateOf(false) }
+    val reduceMotion = rememberReduceMotion()
+    // Where this page is growing from, captured once as it opens.
+    val fromButton = remember(route.id) { if (route.creating) route.origin?.let { FabBounds[it] } else null }
+    val reveal = remember { Animatable(if (fromButton == null || reduceMotion) 1f else 0f) }
+    LaunchedEffect(fromButton) { if (fromButton != null && !reduceMotion) reveal.animateTo(1f, calmTravel()) }
     val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     var requestBody by remember { mutableStateOf(false) }
     fun startWriting() {
@@ -141,7 +152,13 @@ fun EditorScreen(route: EditorRoute, book: Notebook, model: NotesModel, onFinish
             requestBody = true
         }
     }
-    fun finish() { keyboard?.hide(); focusManager.clearFocus(); onFinish() }
+    fun finish() {
+        keyboard?.hide(); focusManager.clearFocus()
+        // A brand-new note collapses back into the button it came from. An
+        // existing note just leaves.
+        if (fromButton != null && !reduceMotion) scope.launch { reveal.animateTo(0f, calmTravel()); onFinish() }
+        else onFinish()
+    }
     fun setDue(due: Long?) {
         editor.update(editor.note.copy(due = due))
         if (due == null) {
@@ -181,12 +198,23 @@ fun EditorScreen(route: EditorRoute, book: Notebook, model: NotesModel, onFinish
             list.scrollToItem(1 + index, -list.layoutInfo.viewportSize.height / 3)
         }
     }
-    Column(
+    // The paper grows out of the + button; the writing fades up inside it. Without
+    // the fade the reveal is wrong: clipping exposes the page's own coordinates, so
+    // the window would sweep over blank paper and the title would snap in when the
+    // window finally reached it.
+    val contentAlpha = if (fromButton == null) 1f else ((reveal.value - .18f) / .82f).coerceIn(0f, 1f)
+    Box(
         Modifier.fillMaxSize()
-            // Same key as the card in the grid, so the tapped note grows into the
-            // page rather than a screen sliding over it.
-            .noteSharedBounds(noteKey(route.id))
-            .background(paper).statusBarsPadding().navigationBarsPadding().imePadding()
+            // A new note is uncovered out of the + button that was tapped: the page
+            // is clipped to the button's measured rect and grows out of it. An
+            // existing note grows out of its card instead.
+            .revealFromButton(if (route.creating) fromButton else null, reveal)
+            .noteSharedBounds(if (route.creating) null else noteKey(route.id))
+            .background(paper)
+    ) {
+    Column(
+        Modifier.fillMaxSize().graphicsLayer { alpha = contentAlpha }
+            .statusBarsPadding().navigationBarsPadding().imePadding()
     ) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { finish() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("Back")) }
@@ -333,6 +361,7 @@ private fun WritingField(
             }
         }
     )
+    }
 }
 
 @Composable

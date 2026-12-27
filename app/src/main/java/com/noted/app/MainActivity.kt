@@ -15,6 +15,8 @@ import com.noted.app.ui.theme.rememberReduceMotion
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import com.noted.app.ui.theme.calmTravel
+import com.noted.app.ui.theme.FAB_DOCK
+import com.noted.app.ui.theme.FAB_FLOAT
 import com.noted.app.ui.theme.Calm
 import com.noted.app.ui.theme.calmFade
 import com.noted.app.ui.theme.calmRise
@@ -224,7 +226,9 @@ class MainActivity : ComponentActivity() {
     val id: String,
     val creating: Boolean = false,
     val folderId: String? = null,
-    val favorite: Boolean = false
+    val favorite: Boolean = false,
+    /** Which + button opened this note, so the page can grow out of exactly that one. */
+    val origin: String? = null
 )
 
 private val FabOrigin = TransformOrigin(.86f, .93f)
@@ -232,6 +236,9 @@ private const val FAB_ORIGIN_SCALE = .18f
 
 private fun isCreating(entry: NavBackStackEntry): Boolean =
     runCatching { entry.toRoute<EditorRoute>().creating }.getOrDefault(false)
+
+private fun originOf(entry: NavBackStackEntry): String? =
+    runCatching { entry.toRoute<EditorRoute>().origin }.getOrNull()
 
 @Composable
 private fun NotebookApp(model: NotesModel, startNoteId: String?, onStartNoteShown: () -> Unit) {
@@ -304,7 +311,7 @@ private fun NotebookApp(model: NotesModel, startNoteId: String?, onStartNoteShow
                 HomeScreen(
                     book = checkNotNull(model.book), model = model, shelf = Shelf.Folder, folderId = folderId,
                     onOpen = { nav.navigate(EditorRoute(it)) { launchSingleTop = true } },
-                    onCreate = { nav.navigate(EditorRoute(newId(), true, folderId)) },
+                    onCreate = { nav.navigate(EditorRoute(newId(), true, folderId, origin = FAB_FLOAT)) },
                     onBack = { nav.popBackStack() },
                     modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()
                 )
@@ -327,7 +334,11 @@ private fun NotebookApp(model: NotesModel, startNoteId: String?, onStartNoteShow
             // keeps the ordinary travel, because that note came from a card.
             composable<EditorRoute>(
                 enterTransition = {
-                    if (isCreating(targetState)) {
+                    if (originOf(targetState) != null) {
+                        // The button's shared element supplies the growth; a fade
+                        // underneath stops the page's paper from popping in.
+                        fadeIn(tween(120))
+                    } else if (isCreating(targetState)) {
                         scaleIn(initialScale = FAB_ORIGIN_SCALE, animationSpec = calmTravel(), transformOrigin = FabOrigin) +
                             fadeIn(tween(180))
                     } else {
@@ -340,7 +351,9 @@ private fun NotebookApp(model: NotesModel, startNoteId: String?, onStartNoteShow
                     fadeIn(calmFade()) + scaleIn(initialScale = Calm.RECEDE_SCALE, animationSpec = calmTravel())
                 },
                 popExitTransition = {
-                    if (isCreating(targetState)) {
+                    if (originOf(targetState) != null) {
+                        fadeOut(tween(140))
+                    } else if (isCreating(targetState)) {
                         scaleOut(targetScale = FAB_ORIGIN_SCALE, animationSpec = calmTravel(), transformOrigin = FabOrigin) +
                             fadeOut(tween(220))
                     } else {
@@ -420,7 +433,8 @@ private fun Dashboard(
                 openEditor(EditorRoute(
                     id = newId(), creating = true,
                     folderId = if (selected == DockTab.Notes) activeFolder else null,
-                    favorite = selected == DockTab.Favorites
+                    favorite = selected == DockTab.Favorites,
+                    origin = FAB_DOCK
                 ))
             }
         }

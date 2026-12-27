@@ -241,7 +241,9 @@ fun HomeScreen(
                 }
             }
         }
-        if (onCreate != null && !showSearch) NewNoteButton(onCreate, Modifier.align(Alignment.BottomEnd).padding(20.dp))
+        if (onCreate != null && !showSearch) {
+            NewNoteButton(onCreate, Modifier.align(Alignment.BottomEnd).padding(20.dp), sharedKey = FAB_FLOAT)
+        }
     }
     if (viewSheet) ViewOptionsSheet(options, model::options) { viewSheet = false }
     book.note(menuId)?.let { note ->
