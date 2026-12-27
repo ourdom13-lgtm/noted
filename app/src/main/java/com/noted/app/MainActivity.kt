@@ -227,13 +227,13 @@ class MainActivity : ComponentActivity() {
     val favorite: Boolean = false
 )
 
-@Composable
 private val FabOrigin = TransformOrigin(.86f, .93f)
 private const val FAB_ORIGIN_SCALE = .18f
 
 private fun isCreating(entry: NavBackStackEntry): Boolean =
     runCatching { entry.toRoute<EditorRoute>().creating }.getOrDefault(false)
 
+@Composable
 private fun NotebookApp(model: NotesModel, startNoteId: String?, onStartNoteShown: () -> Unit) {
     val nav = rememberNavController()
     // A reminder notification opens straight into its note.
