@@ -202,7 +202,7 @@ fun SettingsScreen(book: Notebook, model: NotesModel, onTrash: () -> Unit) {
                         ActionRow("Lock after", Icons.Outlined.Schedule, trailing = { Value(lock.delay.label) }) {
                             panel = Panel.LockDelay
                         }
-                        ActionRow("Change PIN", Icons.Outlined.Dialpad, trailing = { Arrow() }) {
+                        ActionRow("Change PIN", Icons.Outlined.Edit, trailing = { Arrow() }) {
                             pinError = null
                             lockStep = LockStep.ChangeVerify
                         }
