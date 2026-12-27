@@ -57,12 +57,12 @@ class AppLock private constructor(private val prefs: SharedPreferences) {
         titlesInNotifications = false
     }
 
-    fun setDelay(value: LockDelay) {
+    fun setLockDelay(value: LockDelay) {
         prefs.edit().putLong(KEY_DELAY, value.millis).apply()
         delay = value
     }
 
-    fun setTitlesInNotifications(value: Boolean) {
+    fun setNotificationTitles(value: Boolean) {
         prefs.edit().putBoolean(KEY_TITLES, value).apply()
         titlesInNotifications = value
     }

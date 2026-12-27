@@ -210,7 +210,7 @@ fun SettingsScreen(book: Notebook, model: NotesModel, onTrash: () -> Unit) {
                         ActionRow("Note titles in notifications", Icons.Outlined.NotificationsActive, trailing = {
                             Switch(checked = lock.titlesInNotifications, onCheckedChange = null, colors = SwitchDefaults.colors(
                                 checkedThumbColor = Ink, checkedTrackColor = Sun, checkedBorderColor = Sun))
-                        }) { lock.setTitlesInNotifications(!lock.titlesInNotifications) }
+                        }) { lock.setNotificationTitles(!lock.titlesInNotifications) }
                         Text(
                             "A 4-digit PIN keeps the notes on this phone private. There is no way to recover it, " +
                                 "so keep a backup of your notes somewhere safe.",
@@ -269,7 +269,7 @@ fun SettingsScreen(book: Notebook, model: NotesModel, onTrash: () -> Unit) {
                 ActionRow(choice.label, Icons.Outlined.Schedule, trailing = {
                     Box(Modifier.size(21.dp).border(if (selected) 6.dp else 1.5.dp,
                         if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape))
-                }) { lock.setDelay(choice); panel = null }
+                }) { lock.setLockDelay(choice); panel = null }
             }
         }
         Panel.Color -> NotedSheet({ panel = null }) {
