@@ -73,7 +73,7 @@ class NotesFlowTest {
 
     @Test @Config(qualifiers = "w360dp-h756dp-xhdpi")
     fun searchEditingAndAppearance() {
-        compose.waitUntil(15000) { compose.onAllNodesWithText("Noted").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(15000) { compose.onAllNodesWithText("Notepad").fetchSemanticsNodes().isNotEmpty() }
         capture("small")
         compose.onNodeWithContentDescription("Search notes").performClick()
         compose.onNodeWithText("Search notes").performTextInput("oat")
@@ -113,7 +113,7 @@ class NotesFlowTest {
     }
 
     @Test fun styleAndReopen() {
-        compose.waitUntil(15000) { compose.onAllNodesWithText("Noted").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(15000) { compose.onAllNodesWithText("Notepad").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription("New note").performClick()
         compose.onNodeWithContentDescription("Title").performTextInput("A day off")
         compose.onNodeWithContentDescription("Start writing…").performTextInput("Breakfast in the park")
@@ -148,7 +148,7 @@ class NotesFlowTest {
     }
 
     @Test fun moveIntoNewFolderAndBack() {
-        compose.waitUntil(15000) { compose.onAllNodesWithText("Noted").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(15000) { compose.onAllNodesWithText("Notepad").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription("Options for Groceries").performClick()
         capture("actions")
         compose.onNodeWithText("Move to folder").performClick()
