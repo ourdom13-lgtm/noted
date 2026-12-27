@@ -30,10 +30,12 @@ All notable changes to Noted. Versions follow the GitHub release tags.
   translation falls back to English rather than showing a blank or a key name.
 - Dates, times and numbers stay in Western digits and English month names, which
   reads more reliably in small text on Android 7 than Khmer numerals do.
-- **Noto Sans Khmer is bundled** (4 weights, +412 KB), so Khmer looks the same on
-  an Android 7 phone as on a new one instead of depending on the device's own
-  Khmer font. Licence: SIL Open Font License 1.1, see
-  `licenses/NotoSansKhmer-OFL.txt`.
+- **Koh Santepheap is bundled** (Regular, Bold, Black — about 470 KB), so Khmer
+  looks the same on an Android 7 phone as on a new one instead of depending on
+  the device's own Khmer font. It is a Khmer-designed face rather than a
+  translation of a Latin one, and its Latin letters and digits are cut to sit
+  next to the Khmer instead of clashing with it. Licence: SIL Open Font License
+  1.1, by Danh Hong — see `licenses/KohSantepheap-OFL.txt`.
 
 ## v1.3.1 — the app is now called Notepad
 

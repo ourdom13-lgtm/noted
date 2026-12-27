@@ -33,11 +33,15 @@ val Sans = FontFamily(
  * room between lines than Latin and none of the negative tracking the Latin
  * headlines use. Both are handled here, in one place.
  */
+/**
+ * Koh Santepheap ships three weights only; the scale asks for six, so Compose
+ * picks the nearest — 500 falls back to Regular, 600 and 800 land on Bold and
+ * Black. Khmer copy is short enough that the difference never shows.
+ */
 val KhmerSans = FontFamily(
-    Font(R.font.khmer_regular, FontWeight.Normal),
-    Font(R.font.khmer_semibold, FontWeight.SemiBold),
-    Font(R.font.khmer_bold, FontWeight.Bold),
-    Font(R.font.khmer_black, FontWeight.Black)
+    Font(R.font.koh_regular, FontWeight.Normal),
+    Font(R.font.koh_bold, FontWeight.Bold),
+    Font(R.font.koh_black, FontWeight.Black)
 )
 
 private fun face(size: Int, line: Int, weight: FontWeight, spacing: Float = 0f): TextStyle {
