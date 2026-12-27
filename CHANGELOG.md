@@ -35,7 +35,7 @@ All notable changes to Noted. Versions follow the GitHub release tags.
 
 ### Engineering
 - 8 new unit tests pin the PIN hashing to published PBKDF2 test vectors, so a
-  mistake in the hashing shows up in CI instead of in the field. 34 tests total.
+  mistake in the hashing shows up in CI instead of in the field. 27 tests in all.
 
 ## v1.2.0 — reminders
 
