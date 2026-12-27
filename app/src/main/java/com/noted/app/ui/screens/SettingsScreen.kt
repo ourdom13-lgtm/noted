@@ -195,7 +195,7 @@ fun SettingsScreen(book: Notebook, model: NotesModel, onTrash: () -> Unit) {
             }
             item {
                 SettingGroup(tr("Language")) {
-                    ActionRow(tr("App language"), Icons.Outlined.Language, trailing = { Value(if (prefs.language == Language.System) tr("Use device language") else prefs.language.label) }) { panel = Panel.Language }
+                    ActionRow(tr("App language"), Icons.Outlined.Translate, trailing = { Value(if (prefs.language == Language.System) tr("Use device language") else prefs.language.label) }) { panel = Panel.Language }
                 }
             }
             item {
