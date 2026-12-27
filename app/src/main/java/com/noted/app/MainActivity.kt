@@ -1,5 +1,9 @@
 package com.noted.app
 
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.runtime.CompositionLocalProvider
+import com.noted.app.ui.theme.LocalNoteMotion
+import com.noted.app.ui.theme.NoteMotion
 import com.noted.app.ui.theme.calmFade
 import com.noted.app.ui.theme.calmRise
 import com.noted.app.data.Lang
@@ -226,6 +230,10 @@ private fun NotebookApp(model: NotesModel, startNoteId: String?, onStartNoteShow
         }
     }
     Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
+        // Cards and the editor share one layout so a tapped note can grow into
+        // its page instead of a screen sliding over the grid.
+        SharedTransitionLayout {
+        val shared = this
         NavHost(
             navController = nav,
             startDestination = DashboardRoute,
@@ -243,6 +251,9 @@ private fun NotebookApp(model: NotesModel, startNoteId: String?, onStartNoteShow
             }
         ) {
             composable<DashboardRoute> {
+                CompositionLocalProvider(
+                    LocalNoteMotion provides NoteMotion(shared, this)
+                ) {
                 Dashboard(
                     book = checkNotNull(model.book),
                     model = model,
@@ -250,9 +261,13 @@ private fun NotebookApp(model: NotesModel, startNoteId: String?, onStartNoteShow
                     openFolder = { nav.navigate(FolderRoute(it)) },
                     openTrash = { nav.navigate(TrashRoute) }
                 )
+                }
             }
             composable<FolderRoute> { entry ->
                 val folderId = entry.toRoute<FolderRoute>().folderId
+                CompositionLocalProvider(
+                    LocalNoteMotion provides NoteMotion(shared, this)
+                ) {
                 HomeScreen(
                     book = checkNotNull(model.book), model = model, shelf = Shelf.Folder, folderId = folderId,
                     onOpen = { nav.navigate(EditorRoute(it)) { launchSingleTop = true } },
@@ -260,19 +275,29 @@ private fun NotebookApp(model: NotesModel, startNoteId: String?, onStartNoteShow
                     onBack = { nav.popBackStack() },
                     modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()
                 )
+                }
             }
             composable<TrashRoute> {
+                CompositionLocalProvider(
+                    LocalNoteMotion provides NoteMotion(shared, this)
+                ) {
                 HomeScreen(
                     book = checkNotNull(model.book), model = model, shelf = Shelf.Trash,
                     onBack = { nav.popBackStack() },
                     modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()
                 )
+                }
             }
             composable<EditorRoute> { entry ->
+                CompositionLocalProvider(
+                    LocalNoteMotion provides NoteMotion(shared, this)
+                ) {
                 EditorScreen(entry.toRoute<EditorRoute>(), checkNotNull(model.book), model, onFinish = {
                     if (nav.currentBackStackEntry == entry) nav.popBackStack()
                 })
+                }
             }
+        }
         }
         SnackbarHost(
             hostState = snack,

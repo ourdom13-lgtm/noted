@@ -6,6 +6,8 @@ import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import com.noted.app.ui.theme.noteSharedBounds
+import com.noted.app.ui.theme.noteKey
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -179,7 +181,13 @@ fun EditorScreen(route: EditorRoute, book: Notebook, model: NotesModel, onFinish
             list.scrollToItem(1 + index, -list.layoutInfo.viewportSize.height / 3)
         }
     }
-    Column(Modifier.fillMaxSize().background(paper).statusBarsPadding().navigationBarsPadding().imePadding()) {
+    Column(
+        Modifier.fillMaxSize()
+            // Same key as the card in the grid, so the tapped note grows into the
+            // page rather than a screen sliding over it.
+            .noteSharedBounds(noteKey(route.id))
+            .background(paper).statusBarsPadding().navigationBarsPadding().imePadding()
+    ) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { finish() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("Back")) }
             Spacer(Modifier.weight(1f))

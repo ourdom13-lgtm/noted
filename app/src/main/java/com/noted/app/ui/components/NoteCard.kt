@@ -8,6 +8,8 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.graphicsLayer
+import com.noted.app.ui.theme.noteSharedBounds
+import com.noted.app.ui.theme.noteKey
 import com.noted.app.ui.theme.Calm
 import com.noted.app.ui.theme.pressScale
 import com.noted.app.ui.theme.rememberEntranceProgress
@@ -88,6 +90,7 @@ fun NoteCard(
     Column(
         modifier
             .fillMaxWidth()
+            .noteSharedBounds(noteKey(note.id))
             .graphicsLayer {
                 alpha = arrived
                 translationY = (1f - arrived) * risePx
