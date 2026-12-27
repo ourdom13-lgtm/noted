@@ -111,4 +111,4 @@ Notes on choices I made, so you can push back:
 4. **Line length** — Khmer runs longer than English; I'll screenshot the finished
    app in Khmer so you can see every screen before it ships.
 
-Total: **178 strings** translated, 0 missing.
+Total: **178 strings** translated, 0 missing. The app now ships with **Koh Santepheap** (Regular / Bold / Black) bundled, chosen from the five-font comparison in `font-lab/`.
