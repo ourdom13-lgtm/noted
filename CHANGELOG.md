@@ -20,7 +20,9 @@ All notable changes to Noted. Versions follow the GitHub release tags.
 - **Spacing breathes more.** Page margins go from 16/20/28 dp to 18/22/30 dp,
   and buttons get 2 dp more padding, so the same layout feels less cramped on a
   small phone and less stingy on a tablet.
-- **Corners are softer:** cards 18 → 20 dp, sheets 22 → 24 dp, dialogs 28 → 30 dp.
+- **Corners are softer:** note cards 22 → 24 dp, settings groups and folder rows
+  18 → 20 dp, chips and small surfaces 12 → 13 dp and 8 → 9 dp. The bottom-sheet
+  corners are an explicit 30 dp in the code and did not change.
 - The palette, the ten paper tints, the stickers, the yellow accent and DM Sans
   are all untouched. Nothing gained an outline, a hard shadow or a gradient.
 
