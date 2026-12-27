@@ -1,5 +1,6 @@
 package com.noted.app.ui.components
 
+import com.noted.app.data.tr
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -108,7 +109,7 @@ private fun PinKey(
     ) {
         val tone = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = .3f)
         when {
-            icon != null -> Icon(icon, label ?: "Delete", Modifier.size(23.dp), tint = tone)
+            icon != null -> Icon(icon, label ?: tr("Delete"), Modifier.size(23.dp), tint = tone)
             else -> Text(label.orEmpty(), fontSize = 25.sp, textAlign = TextAlign.Center, color = tone)
         }
     }

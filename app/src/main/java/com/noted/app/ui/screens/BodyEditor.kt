@@ -1,5 +1,6 @@
 package com.noted.app.ui.screens
 
+import com.noted.app.data.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -46,7 +47,7 @@ import com.noted.app.ui.components.styled
 @Composable
 internal fun BodyEditor(editor: EditSession, modifier: Modifier) {
     val note = editor.note
-    val hint = if (note.tasks.isEmpty()) "Start writing…" else "Add a description…"
+    val hint = if (note.tasks.isEmpty()) tr("Start writing…") else tr("Add a description…")
     val ink = MaterialTheme.colorScheme.onSurface
     val textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 27.sp, color = ink)
     val runs = note.runs
@@ -82,8 +83,8 @@ internal fun FormattingBar(editor: EditSession, onClose: () -> Unit) {
             }
             StyleButton(format.name, icon, editor.activeFlags.includes(format)) { editor.format(format) }
         }
-        StyleButton("Bulleted list", Icons.AutoMirrored.Rounded.FormatListBulleted, editor.inList, editor::toggleBullets)
-        StyleButton("Close formatting", Icons.Rounded.Close, false, onClose)
+        StyleButton(tr("Bulleted list"), Icons.AutoMirrored.Rounded.FormatListBulleted, editor.inList, editor::toggleBullets)
+        StyleButton(tr("Close formatting"), Icons.Rounded.Close, false, onClose)
     }
 }
 

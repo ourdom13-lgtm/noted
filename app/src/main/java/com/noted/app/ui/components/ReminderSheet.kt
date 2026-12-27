@@ -1,5 +1,6 @@
 package com.noted.app.ui.components
 
+import com.noted.app.data.tr
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -58,7 +59,7 @@ fun ReminderSheet(note: Note, onDismiss: () -> Unit, onSet: (Long?) -> Unit) {
     var chosenDay by remember { mutableStateOf<Long?>(null) }
 
     NotedSheet(onDismiss) {
-        SheetTitle(if (note.due == null) "Remind me" else "Reminder", onDismiss)
+        SheetTitle(if (note.due == null) tr("Remind me") else tr("Reminder"), onDismiss)
         note.due?.let { due ->
             Row(Modifier.padding(start = 6.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.Alarm, null, Modifier.width(23.dp),
@@ -69,14 +70,14 @@ fun ReminderSheet(note: Note, onDismiss: () -> Unit, onSet: (Long?) -> Unit) {
             }
         }
         duePresets(now).forEach { preset ->
-            ActionRow(preset.label, Icons.Outlined.Schedule, trailing = {
+            ActionRow(tr(preset.label), Icons.Outlined.Schedule, trailing = {
                 Text(dueLabel(preset.due, now), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }) { onSet(preset.due); onDismiss() }
         }
-        ActionRow("Pick a date & time", Icons.Outlined.EditCalendar) { pickDate = true }
+        ActionRow(tr("Pick a date & time"), Icons.Outlined.EditCalendar) { pickDate = true }
         if (note.due != null) {
-            ActionRow("Clear reminder", Icons.Outlined.Close, danger = true) { onSet(null); onDismiss() }
+            ActionRow(tr("Clear reminder"), Icons.Outlined.Close, danger = true) { onSet(null); onDismiss() }
         }
         Spacer(Modifier.height(8.dp))
         Text(
@@ -94,9 +95,9 @@ fun ReminderSheet(note: Note, onDismiss: () -> Unit, onSet: (Long?) -> Unit) {
                     chosenDay = state.selectedDateMillis
                     pickDate = false
                     pickTime = true
-                }) { Text("Next") }
+                }) { Text(tr("Next")) }
             },
-            dismissButton = { TextButton(onClick = { pickDate = false }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { pickDate = false }) { Text(tr("Cancel")) } }
         ) { DatePicker(state = state) }
     }
 
@@ -109,16 +110,16 @@ fun ReminderSheet(note: Note, onDismiss: () -> Unit, onSet: (Long?) -> Unit) {
         )
         AlertDialog(
             onDismissRequest = { pickTime = false },
-            title = { Text("Reminder time", style = MaterialTheme.typography.headlineSmall) },
+            title = { Text(tr("Reminder time"), style = MaterialTheme.typography.headlineSmall) },
             text = { TimePicker(state = time) },
             confirmButton = {
                 TextButton(onClick = {
                     onSet(combineDateTime(chosenDay ?: utcToday(), time.hour, time.minute))
                     pickTime = false
                     onDismiss()
-                }) { Text("Set reminder") }
+                }) { Text(tr("Set reminder")) }
             },
-            dismissButton = { TextButton(onClick = { pickTime = false }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { pickTime = false }) { Text(tr("Cancel")) } }
         )
     }
 }

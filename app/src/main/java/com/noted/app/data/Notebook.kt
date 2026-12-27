@@ -32,7 +32,8 @@ data class Options(
     val sort: Order = Order.Edited,
     val descending: Boolean = true,
     val defaultColor: Paper = Paper.Butter,
-    val showDates: Boolean = true
+    val showDates: Boolean = true,
+    val language: Language = Language.System
 )
 
 @Serializable
@@ -62,7 +63,7 @@ data class Note(
 ) {
     val hasContent: Boolean get() = title.isNotBlank() || body.isNotBlank() || sticker != null || tasks.any { it.text.isNotBlank() }
     val label: String get() = title.trim().ifEmpty { body.trim().lineSequence().firstOrNull().orEmpty().take(80) }
-        .ifEmpty { if (tasks.isNotEmpty()) "Checklist" else sticker?.label ?: "Untitled" }
+        .ifEmpty { if (tasks.isNotEmpty()) tr("Checklist") else sticker?.label ?: tr("Untitled") }
     val plainText: String get() = listOf(
         title.trim(), body.trim(), tasks.filter { it.text.isNotBlank() }.joinToString("\n") { (if (it.done) "[x] " else "[ ] ") + it.text }
     ).filter { it.isNotEmpty() }.joinToString("\n\n")
@@ -113,7 +114,7 @@ fun shortDate(timestamp: Long, midnight: Long = dayStart()): String {
 }
 
 fun longDate(timestamp: Long): String = SimpleDateFormat("MMM d, yyyy  ·  h:mm a", Locale.ENGLISH).format(Date(timestamp))
-fun noteCount(n: Int) = if (n == 1) "1 note" else "$n notes"
+fun noteCount(n: Int) = if (Lang.khmer()) "$n កំណត់ត្រា" else if (n == 1) "1 note" else "$n notes"
 
 fun starterBook(): Notebook {
     val personal = Folder(name = "Personal", color = 0)

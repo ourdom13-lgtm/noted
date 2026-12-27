@@ -1,5 +1,6 @@
 package com.noted.app.ui.screens
 
+import com.noted.app.data.tr
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -151,7 +152,7 @@ fun HomeScreen(
                 if (showSearch) SearchBar(query, { query = it }, { closeSearch() })
                 else {
                     if (onBack != null) {
-                        CircleAction("Back", onBack, size = 40.dp) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, null) }
+                        CircleAction(tr("Back"), onBack, size = 40.dp) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, null) }
                         Spacer(Modifier.width(12.dp))
                     }
                     when (shelf) {
@@ -160,19 +161,19 @@ fun HomeScreen(
                             Spacer(Modifier.width(11.dp))
                             Text("Notepad", style = MaterialTheme.typography.displaySmall, modifier = Modifier.weight(1f), maxLines = 1)
                         }
-                        Shelf.Favorites -> PageTitle("Favorites")
-                        Shelf.Trash -> PageTitle("Trash")
-                        Shelf.Folder -> Text(book.folder(folderId)?.name ?: "Unfiled", style = MaterialTheme.typography.headlineMedium,
+                        Shelf.Favorites -> PageTitle(tr("Favorites"))
+                        Shelf.Trash -> PageTitle(tr("Trash"))
+                        Shelf.Folder -> Text(book.folder(folderId)?.name ?: tr("Unfiled"), style = MaterialTheme.typography.headlineMedium,
                             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     }
                     Spacer(Modifier.width(5.dp))
-                    CircleAction("Search notes", { showSearch = true }) { SearchGlyph() }
+                    CircleAction(tr("Search notes"), { showSearch = true }) { SearchGlyph() }
                     if (!trash) {
                         Spacer(Modifier.width(10.dp))
-                        CircleAction("View and sort", { viewSheet = true }) { SlidersGlyph() }
+                        CircleAction(tr("View and sort"), { viewSheet = true }) { SlidersGlyph() }
                     } else if (book.trashCount > 0) {
                         Spacer(Modifier.width(10.dp))
-                        CircleAction("Empty trash", { emptyTrash = true }) {
+                        CircleAction(tr("Empty trash"), { emptyTrash = true }) {
                             Icon(Icons.Rounded.DeleteSweep, null, tint = MaterialTheme.colorScheme.error)
                         }
                     }
@@ -188,14 +189,14 @@ fun HomeScreen(
             }
             if (results.isEmpty()) {
                 when {
-                    query.isNotBlank() -> EmptyState("No matches", "Try another word or clear your search.",
-                        sticker = Sticker.Cat, buttonText = "Clear search", onClick = { query = "" })
-                    trash -> EmptyState("Trash is empty", "Deleted notes will appear here until you permanently delete them.", sticker = Sticker.Daisy)
-                    shelf == Shelf.Favorites -> EmptyState("No favorites yet", "Tap the heart in a note to keep it here.",
-                        sticker = Sticker.Coffee, buttonText = "See all notes", onClick = onShowAll)
-                    shelf == Shelf.Folder || folderId != null -> EmptyState("This folder is empty", "Tap + to add a note, or move one here from its options.",
+                    query.isNotBlank() -> EmptyState(tr("No matches"), tr("Try another word or clear your search."),
+                        sticker = Sticker.Cat, buttonText = tr("Clear search"), onClick = { query = "" })
+                    trash -> EmptyState(tr("Trash is empty"), "Deleted notes will appear here until you permanently delete them.", sticker = Sticker.Daisy)
+                    shelf == Shelf.Favorites -> EmptyState(tr("No favorites yet"), tr("Tap the heart in a note to keep it here."),
+                        sticker = Sticker.Coffee, buttonText = tr("See all notes"), onClick = onShowAll)
+                    shelf == Shelf.Folder || folderId != null -> EmptyState(tr("This folder is empty"), "Tap + to add a note, or move one here from its options.",
                         sticker = Sticker.Plant)
-                    else -> EmptyState("Your first note awaits", "Tap + to write something down.")
+                    else -> EmptyState(tr("Your first note awaits"), "Tap + to write something down.")
                 }
             } else BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 val gutter = pageMargin()
@@ -239,8 +240,8 @@ fun HomeScreen(
         else NoteMenu(note, book, model, onChange = { model.save(it, touch = false) },
             onTrash = { model.moveToTrash(note.id) }, onDismiss = { menuId = null })
     }
-    if (emptyTrash) ConfirmDialog("Empty trash?", "All notes in the trash will be permanently deleted. This can’t be undone.",
-        "Empty trash", { emptyTrash = false }) { emptyTrash = false; model.deletePermanently() }
+    if (emptyTrash) ConfirmDialog(tr("Empty trash?"), "All notes in the trash will be permanently deleted. This can’t be undone.",
+        tr("Empty trash"), { emptyTrash = false }) { emptyTrash = false; model.deletePermanently() }
 }
 
 @Composable
@@ -253,7 +254,7 @@ private fun FilterChips(folders: List<Folder>, selectedId: String?, onSelect: (S
         val chips = remember(folders) { listOf<Folder?>(null) + folders }
         val padding = remember(chips, style, maxWidth, density, measurer, margin) {
             if (chips.size > 4) 14.dp else with(density) {
-                val labelWidth = chips.sumOf { measurer.measure(it?.name ?: "All notes", style = style).size.width }
+                val labelWidth = chips.sumOf { measurer.measure(it?.name ?: tr("All notes"), style = style).size.width }
                 val extras = folders.size * (8.dp.roundToPx() + 9.dp.roundToPx() + 6.dp.roundToPx()) + 4.dp.roundToPx()
                 val remaining = maxWidth.roundToPx() - 2 * margin.roundToPx() - extras - labelWidth
                 (remaining / (2 * chips.size)).toDp().coerceIn(9.dp, 17.dp)
@@ -282,7 +283,7 @@ private fun FilterChips(folders: List<Folder>, selectedId: String?, onSelect: (S
                         Box(Modifier.size(9.dp).background(folderTints[folder.color], CircleShape))
                         Spacer(Modifier.width(6.dp))
                     }
-                    Text(folder?.name ?: "All notes", color = text, modifier = Modifier.widthIn(max = 170.dp),
+                    Text(folder?.name ?: tr("All notes"), color = text, modifier = Modifier.widthIn(max = 170.dp),
                         style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
@@ -297,7 +298,7 @@ private fun SearchBar(query: String, onQuery: (String) -> Unit, onClose: () -> U
     val colors = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).background(colors.surfaceContainer, CircleShape),
         verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = { keyboard?.hide(); onClose() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Close search") }
+        IconButton(onClick = { keyboard?.hide(); onClose() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("Close search")) }
         BasicTextField(
             value = query, onValueChange = onQuery, singleLine = true,
             modifier = Modifier.weight(1f).focusRequester(focus).padding(vertical = 9.dp),
@@ -305,12 +306,12 @@ private fun SearchBar(query: String, onQuery: (String) -> Unit, onClose: () -> U
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
             decorationBox = { inner ->
-                if (query.isEmpty()) Text("Search notes", style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
+                if (query.isEmpty()) Text(tr("Search notes"), style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
                 inner()
             }
         )
         if (query.isNotEmpty()) IconButton(onClick = { onQuery(""); focus.requestFocus(); keyboard?.show() }) {
-            Icon(Icons.Rounded.Close, "Clear search", Modifier.size(21.dp))
+            Icon(Icons.Rounded.Close, tr("Clear search"), Modifier.size(21.dp))
         } else Spacer(Modifier.width(14.dp))
     }
     LaunchedEffect(Unit) { focus.requestFocus() }
@@ -337,7 +338,7 @@ private fun ReminderChips(selected: DueFilter?, onSelect: (DueFilter) -> Unit) {
                     null, Modifier.size(15.dp), tint = text
                 )
                 Spacer(Modifier.width(6.dp))
-                Text(filter.label, color = text, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                Text(tr(filter.label), color = text, style = MaterialTheme.typography.labelLarge, maxLines = 1)
             }
         }
     }

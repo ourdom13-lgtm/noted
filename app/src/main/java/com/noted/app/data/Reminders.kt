@@ -24,9 +24,9 @@ fun isOverdue(due: Long, now: Long = System.currentTimeMillis()): Boolean = due 
 fun dueLabel(due: Long, now: Long = System.currentTimeMillis(), midnight: Long = dayStart()): String {
     val time = SimpleDateFormat("h:mm a", Locale.ENGLISH).format(Date(due))
     return when {
-        due <= now -> "Overdue · $time"
-        due < midnight + DAY_MS -> "Today · $time"
-        due < midnight + 2 * DAY_MS -> "Tomorrow · $time"
+        due <= now -> tr("Overdue") + " · $time"
+        due < midnight + DAY_MS -> tr("Today") + " · $time"
+        due < midnight + 2 * DAY_MS -> tr("Tomorrow") + " · $time"
         else -> SimpleDateFormat("MMM d", Locale.ENGLISH).format(Date(due)) + " · " + time
     }
 }

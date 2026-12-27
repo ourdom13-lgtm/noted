@@ -1,5 +1,6 @@
 package com.noted.app.ui.components
 
+import com.noted.app.data.tr
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -90,14 +91,14 @@ fun NotedSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Uni
 fun SheetTitle(title: String, onDismiss: () -> Unit, back: (() -> Unit)? = null, subtitle: String? = null) {
     Row(Modifier.fillMaxWidth().padding(bottom = 19.dp), verticalAlignment = Alignment.CenterVertically) {
         if (back != null) {
-            CircleAction("Back", back, size = 36.dp) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, null, Modifier.size(20.dp)) }
+            CircleAction(tr("Back"), back, size = 36.dp) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, null, Modifier.size(20.dp)) }
             Spacer(Modifier.width(10.dp))
         }
         Column(Modifier.weight(1f).padding(end = 10.dp)) {
             Text(title, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        CircleAction("Close", onDismiss, size = 36.dp) { Icon(Icons.Rounded.Close, null, Modifier.size(20.dp)) }
+        CircleAction(tr("Close"), onDismiss, size = 36.dp) { Icon(Icons.Rounded.Close, null, Modifier.size(20.dp)) }
     }
 }
 
@@ -134,7 +135,7 @@ fun ConfirmDialog(
         onDismissRequest = onDismiss, title = { Text(title, style = MaterialTheme.typography.headlineSmall) },
         text = { Text(detail, style = MaterialTheme.typography.bodyMedium) },
         containerColor = MaterialTheme.colorScheme.surface,
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
         confirmButton = { TextButton(onClick = onConfirm) {
             Text(positive, color = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
         } }
@@ -153,7 +154,7 @@ fun FolderDialog(folders: List<Folder>, initial: Folder?, onDismiss: () -> Unit,
     }
     NotedSheet(onDismiss) {
         val colors = MaterialTheme.colorScheme
-        SheetTitle(if (initial == null) "New folder" else "Edit folder", onDismiss)
+        SheetTitle(if (initial == null) tr("New folder") else tr("Edit folder"), onDismiss)
         BasicTextField(
             value = name, onValueChange = { if (it.length <= 40) name = it }, singleLine = true,
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
@@ -167,14 +168,14 @@ fun FolderDialog(folders: List<Folder>, initial: Folder?, onDismiss: () -> Unit,
                     Icon(Icons.Rounded.Folder, null, Modifier.size(26.dp), tint = folderTints[color])
                     Spacer(Modifier.width(12.dp))
                     Box(Modifier.weight(1f)) {
-                        if (name.isEmpty()) Text("Folder name", style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
+                        if (name.isEmpty()) Text(tr("Folder name"), style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
                         inner()
                     }
                 }
             }
         )
         LaunchedEffect(focus) { focus.requestFocus() }
-        if (exists) Text("That name is already in use.", color = colors.error,
+        if (exists) Text(tr("That name is already in use."), color = colors.error,
             style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 5.dp))
         Spacer(Modifier.height(20.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -191,8 +192,8 @@ fun FolderDialog(folders: List<Folder>, initial: Folder?, onDismiss: () -> Unit,
         Spacer(Modifier.height(19.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
             verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
-            PillButton(if (initial == null) "Create" else "Save", { submit() }, enabled = valid)
+            TextButton(onClick = onDismiss) { Text(tr("Cancel")) }
+            PillButton(if (initial == null) tr("Create") else tr("Save"), { submit() }, enabled = valid)
         }
     }
 }
@@ -223,7 +224,7 @@ fun ColorGrid(current: Paper, onChoose: (Paper) -> Unit) {
 @Composable
 fun ViewOptionsSheet(options: Options, onChange: (Options) -> Unit, onDismiss: () -> Unit) {
     NotedSheet(onDismiss) {
-        SheetTitle("View & sort", onDismiss)
+        SheetTitle(tr("View & sort"), onDismiss)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             listOf(true, false).forEach { grid ->
                 val selected = options.grid == grid
@@ -236,28 +237,28 @@ fun ViewOptionsSheet(options: Options, onChange: (Options) -> Unit, onDismiss: (
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(9.dp, Alignment.CenterHorizontally)) {
                     Icon(if (grid) Icons.Rounded.GridView else Icons.Rounded.ViewAgenda, null, tint = tint)
-                    Text(if (grid) "Grid" else "List", color = tint, style = MaterialTheme.typography.titleSmall)
+                    Text(if (grid) tr("Grid") else tr("List"), color = tint, style = MaterialTheme.typography.titleSmall)
                 }
             }
         }
         Spacer(Modifier.height(25.dp))
-        Text("Sort by", style = MaterialTheme.typography.titleMedium)
+        Text(tr("Sort by"), style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(6.dp))
         Order.entries.forEach { sort ->
             val selected = options.sort == sort
-            ActionRow(sort.label, trailing = {
+            ActionRow(tr(sort.label), trailing = {
                 if (selected) {
                     Text(when {
                         sort == Order.Title -> if (options.descending) "Z to A" else "A to Z"
-                        else -> if (options.descending) "Newest first" else "Oldest first"
+                        else -> if (options.descending) tr("Newest first") else tr("Oldest first")
                     }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.width(7.dp))
                     Icon(if (options.descending) Icons.Rounded.ArrowDownward else Icons.Rounded.ArrowUpward,
-                        "Reverse order", Modifier.size(20.dp))
+                        tr("Reverse order"), Modifier.size(20.dp))
                 }
             }) { onChange(options.copy(sort = sort, descending = if (selected) !options.descending else sort != Order.Title)) }
         }
         Spacer(Modifier.height(10.dp))
-        Text("Pinned notes always come first.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(tr("Pinned notes always come first."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

@@ -1,5 +1,6 @@
 package com.noted.app.ui.screens
 
+import com.noted.app.data.tr
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -78,8 +79,8 @@ fun FoldersScreen(book: Notebook, model: NotesModel, onOpen: (String?) -> Unit, 
     val active = book.notes.filter { it.deleted == null }
     Column(Modifier.fillMaxSize()) {
         HeaderRow {
-            PageTitle("Folders")
-            PillButton("New folder", { creating = true }, Icons.Rounded.Add)
+            PageTitle(tr("Folders"))
+            PillButton(tr("New folder"), { creating = true }, Icons.Rounded.Add)
         }
         LazyVerticalGrid(
             columns = GridCells.Adaptive(142.dp), verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -87,33 +88,33 @@ fun FoldersScreen(book: Notebook, model: NotesModel, onOpen: (String?) -> Unit, 
             contentPadding = PaddingValues(start = pageMargin(), end = pageMargin(), bottom = 24.dp)
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                LibraryRow("All notes", Icons.AutoMirrored.Outlined.StickyNote2, active.size, onAll)
+                LibraryRow(tr("All notes"), Icons.AutoMirrored.Outlined.StickyNote2, active.size, onAll)
             }
             items(book.folders, key = { it.id }) { folder ->
                 FolderTile(folder.name, active.count { it.folderId == folder.id }, folderTints[folder.color],
                     onClick = { onOpen(folder.id) }, onMore = { menuId = folder.id })
             }
             item {
-                FolderTile("Unfiled", active.count { it.folderId == null }, folderTints.last(), onClick = { onOpen(null) })
+                FolderTile(tr("Unfiled"), active.count { it.folderId == null }, folderTints.last(), onClick = { onOpen(null) })
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
-                LibraryRow("Trash", Icons.Outlined.DeleteOutline, book.trashCount, onTrash)
+                LibraryRow(tr("Trash"), Icons.Outlined.DeleteOutline, book.trashCount, onTrash)
             }
         }
     }
     book.folder(menuId)?.let { folder ->
         NotedSheet({ menuId = null }) {
             SheetTitle(folder.name, { menuId = null }, subtitle = noteCount(active.count { it.folderId == folder.id }))
-            ActionRow("Edit folder", Icons.Outlined.Edit) { menuId = null; editId = folder.id }
-            ActionRow("Delete folder", Icons.Outlined.DeleteOutline, danger = true) { menuId = null; removeId = folder.id }
+            ActionRow(tr("Edit folder"), Icons.Outlined.Edit) { menuId = null; editId = folder.id }
+            ActionRow(tr("Delete folder"), Icons.Outlined.DeleteOutline, danger = true) { menuId = null; removeId = folder.id }
         }
     }
     if (creating || editId != null) FolderDialog(book.folders, book.folder(editId), { creating = false; editId = null }) {
         model.putFolder(it); creating = false; editId = null
     }
     book.folder(removeId)?.let { folder ->
-        ConfirmDialog("Delete folder?", "Notes in “${folder.name}” will move to Unfiled. No notes will be deleted.",
-            "Delete folder", { removeId = null }) { model.removeFolder(folder.id); removeId = null }
+        ConfirmDialog(tr("Delete folder?"), "Notes in “${folder.name}” will move to Unfiled. No notes will be deleted.",
+            tr("Delete folder"), { removeId = null }) { model.removeFolder(folder.id); removeId = null }
     }
 }
 

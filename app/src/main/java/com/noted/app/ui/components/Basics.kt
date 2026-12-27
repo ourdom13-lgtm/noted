@@ -1,5 +1,6 @@
 package com.noted.app.ui.components
 
+import com.noted.app.data.tr
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -76,9 +77,9 @@ import com.noted.app.ui.theme.Sun
 fun pageMargin(): Dp {
     val width = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
     return when {
-        width < 380.dp -> 16.dp
-        width >= 650.dp -> 28.dp
-        else -> 20.dp
+        width < 380.dp -> 18.dp
+        width >= 650.dp -> 30.dp
+        else -> 22.dp
     }
 }
 
@@ -99,7 +100,7 @@ fun RowScope.PageTitle(title: String) {
 @Composable
 fun PillButton(text: String, onClick: () -> Unit, icon: ImageVector? = null, enabled: Boolean = true) {
     Button(onClick = onClick, enabled = enabled, shape = CircleShape,
-        contentPadding = PaddingValues(horizontal = 17.dp, vertical = 10.dp)) {
+        contentPadding = PaddingValues(horizontal = 19.dp, vertical = 12.dp)) {
         if (icon != null) {
             Icon(icon, null, Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
@@ -216,7 +217,7 @@ enum class DockTab { Notes, Folders, Favorites, Settings }
 
 @Composable
 fun NewNoteButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    CircleAction("New note", onClick, modifier, fill = Sun, size = 58.dp) {
+    CircleAction(tr("New note"), onClick, modifier, fill = Sun, size = 58.dp) {
         Canvas(Modifier.size(24.dp)) {
             drawLine(Ink, Offset(2.dp.toPx(), center.y), Offset(size.width-2.dp.toPx(), center.y), 2.8.dp.toPx(), StrokeCap.Round)
             drawLine(Ink, Offset(center.x, 2.dp.toPx()), Offset(center.x, size.height-2.dp.toPx()), 2.8.dp.toPx(), StrokeCap.Round)
@@ -248,7 +249,7 @@ fun Dock(selected: DockTab, onSelect: (DockTab) -> Unit, onNew: () -> Unit) {
                         DockTab.Favorites -> Icon(if (active) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder, null, iconModifier, tint)
                         DockTab.Settings -> Icon(if (active) Icons.Rounded.Settings else Icons.Outlined.Settings, null, iconModifier, tint)
                     }
-                    Text(tab.name, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = 12.sp),
+                    Text(tr(tab.name), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = 12.sp),
                         maxLines = 1, overflow = TextOverflow.Ellipsis, color = tint)
                 }
             }

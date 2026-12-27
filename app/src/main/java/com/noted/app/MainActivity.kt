@@ -1,5 +1,8 @@
 package com.noted.app
 
+import com.noted.app.data.Lang
+import com.noted.app.data.Language
+import com.noted.app.data.tr
 import android.content.Intent
 import android.os.Bundle
 import android.os.SystemClock
@@ -123,6 +126,9 @@ class MainActivity : ComponentActivity() {
             val model: NotesModel = viewModel()
             val ready by remember(model) { derivedStateOf { model.book != null } }
             val appearance by remember(model) { derivedStateOf { model.book?.options?.appearance } }
+            // Language first: every string below reads it.
+            val language = model.book?.options?.language ?: Language.System
+            if (Lang.mode != language) Lang.mode = language
             val dark = when (appearance) {
                 Appearance.Light -> false
                 Appearance.Dark -> true
@@ -341,9 +347,9 @@ private fun LoadingScreen(model: NotesModel) {
     ) {
         Image(painterResource(R.drawable.noted_logo), null, Modifier.size(68.dp))
         if (model.loadFailed) {
-            Text("Couldn’t open your notes", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-            Text("Check your device storage and try again. Your data hasn’t been replaced.", textAlign = TextAlign.Center)
-            PillButton("Try again", onClick = model::load)
+            Text(tr("Couldn’t open your notes"), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+            Text(tr("Check your device storage and try again. Your data hasn’t been replaced."), textAlign = TextAlign.Center)
+            PillButton(tr("Try again"), onClick = model::load)
         } else CircularProgressIndicator(modifier = Modifier.size(26.dp), strokeWidth = 2.5.dp)
     }
 }

@@ -1,5 +1,6 @@
 package com.noted.app.ui.screens
 
+import com.noted.app.data.tr
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -86,7 +87,7 @@ fun LockScreen(lock: AppLock, onUnlocked: () -> Unit) {
                     blockedUntil = System.currentTimeMillis() + 30_000L
                     error = null
                 } else {
-                    error = if (5 - failures == 1) "Wrong PIN — 1 try left"
+                    error = if (5 - failures == 1) tr("Wrong PIN — 1 try left")
                     else "Wrong PIN — ${5 - failures} tries left"
                 }
             }
@@ -109,10 +110,10 @@ fun LockScreen(lock: AppLock, onUnlocked: () -> Unit) {
             Spacer(Modifier.weight(1f))
             Image(painterResource(R.drawable.noted_logo), null, Modifier.size(54.dp))
             Spacer(Modifier.height(18.dp))
-            Text("Notepad is locked", style = MaterialTheme.typography.headlineSmall)
+            Text(tr("Notepad is locked"), style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(7.dp))
             Text(
-                if (blockedFor > 0L) "Too many attempts" else "Enter your 4-digit PIN",
+                if (blockedFor > 0L) tr("Too many attempts") else tr("Enter your 4-digit PIN"),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -138,7 +139,7 @@ fun LockScreen(lock: AppLock, onUnlocked: () -> Unit) {
             )
             Spacer(Modifier.height(10.dp))
             TextButton(onClick = { forgot = true }) {
-                Text("Forgot your PIN?", style = MaterialTheme.typography.labelLarge)
+                Text(tr("Forgot your PIN?"), style = MaterialTheme.typography.labelLarge)
             }
             Spacer(Modifier.weight(0.25f))
         }
@@ -146,7 +147,7 @@ fun LockScreen(lock: AppLock, onUnlocked: () -> Unit) {
 
     if (forgot) AlertDialog(
         onDismissRequest = { forgot = false },
-        title = { Text("Forgotten PIN") },
+        title = { Text(tr("Forgotten PIN")) },
         text = {
             Text(
                 "Your PIN isn't stored anywhere, so it can't be recovered or emailed to you. " +
@@ -154,6 +155,6 @@ fun LockScreen(lock: AppLock, onUnlocked: () -> Unit) {
                     "That also deletes the notes on this phone, so restore a backup afterwards if you have one."
             )
         },
-        confirmButton = { TextButton(onClick = { forgot = false }) { Text("Got it") } }
+        confirmButton = { TextButton(onClick = { forgot = false }) { Text(tr("Got it")) } }
     )
 }

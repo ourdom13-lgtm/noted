@@ -1,5 +1,7 @@
 package com.noted.app.ui.components
 
+import com.noted.app.data.Lang
+import com.noted.app.data.tr
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -72,7 +74,7 @@ fun NoteCard(
     val haptic = LocalHapticFeedback.current
     Column(modifier.fillMaxWidth().clip(shape).background(tint)
         .then(if (note.paper == Paper.White) Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape) else Modifier)
-        .combinedClickable(onClick = onOpen, onClickLabel = "Open note", onLongClickLabel = "Note options", onLongClick = {
+        .combinedClickable(onClick = onOpen, onClickLabel = tr("Open note"), onLongClickLabel = tr("Note options"), onLongClick = {
             haptic.performHapticFeedback(HapticFeedbackType.LongPress); onMore()
         }).padding(top = 16.dp)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = inset)) {
@@ -89,8 +91,8 @@ fun NoteCard(
                             if (note.pinned) onUpdate(note.copy(pinned = false))
                             else onUpdate(note.copy(favorite = false))
                         }, contentAlignment = Alignment.Center) {
-                            if (note.pinned) Icon(Icons.Rounded.PushPin, "Unpin", Modifier.size(20.dp).rotate(36f), tint = ink)
-                            else Icon(Icons.Rounded.Favorite, "Remove from favorites", Modifier.size(19.dp), tint = Heart)
+                            if (note.pinned) Icon(Icons.Rounded.PushPin, tr("Unpin"), Modifier.size(20.dp).rotate(36f), tint = ink)
+                            else Icon(Icons.Rounded.Favorite, tr("Remove from favorites"), Modifier.size(19.dp), tint = Heart)
                         }
                     }
                 }
@@ -160,7 +162,7 @@ private fun ChecklistPreview(note: Note, style: TextStyle, ink: Color, active: B
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
-    if (note.tasks.size > 5) Text("+${note.tasks.size - 5} more", style = MaterialTheme.typography.bodySmall,
+    if (note.tasks.size > 5) Text(if (Lang.khmer()) "+${note.tasks.size - 5} ទៀត" else "+${note.tasks.size - 5} more", style = MaterialTheme.typography.bodySmall,
         color = ink.copy(alpha = .7f), modifier = Modifier.padding(top = 5.dp))
 }
 

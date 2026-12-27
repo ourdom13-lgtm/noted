@@ -1,5 +1,6 @@
 package com.noted.app.ui.screens
 
+import com.noted.app.data.tr
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.BackHandler
@@ -142,7 +143,7 @@ fun EditorScreen(route: EditorRoute, book: Notebook, model: NotesModel, onFinish
     fun setDue(due: Long?) {
         editor.update(editor.note.copy(due = due))
         if (due == null) {
-            model.notifyUser("Reminder removed")
+            model.notifyUser(tr("Reminder removed"))
             return
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -152,7 +153,7 @@ fun EditorScreen(route: EditorRoute, book: Notebook, model: NotesModel, onFinish
             // Ask now, while the user is looking at the reminder they just set.
             askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
-        model.notifyUser("Reminder set for ${dueLabel(due)}")
+        model.notifyUser(tr("Reminder set for") + " " + dueLabel(due))
     }
     fun openPane(target: NotePane) { keyboard?.hide(); focusManager.clearFocus(); pane = target }
     fun addItem(after: String? = null) {
@@ -180,13 +181,13 @@ fun EditorScreen(route: EditorRoute, book: Notebook, model: NotesModel, onFinish
     }
     Column(Modifier.fillMaxSize().background(paper).statusBarsPadding().navigationBarsPadding().imePadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { finish() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+            IconButton(onClick = { finish() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("Back")) }
             Spacer(Modifier.weight(1f))
-            IconButton(onClick = editor::undo, enabled = editor.canUndo) { Icon(Icons.AutoMirrored.Rounded.Undo, "Undo") }
-            IconButton(onClick = editor::redo, enabled = editor.canRedo) { Icon(Icons.AutoMirrored.Rounded.Redo, "Redo") }
-            IconButton(onClick = { openPane(NotePane.Actions) }, modifier = Modifier.semantics { contentDescription = "Note options" }) { MoreDots() }
+            IconButton(onClick = editor::undo, enabled = editor.canUndo) { Icon(Icons.AutoMirrored.Rounded.Undo, tr("Undo")) }
+            IconButton(onClick = editor::redo, enabled = editor.canRedo) { Icon(Icons.AutoMirrored.Rounded.Redo, tr("Redo")) }
+            IconButton(onClick = { openPane(NotePane.Actions) }, modifier = Modifier.semantics { contentDescription = tr("Note options") }) { MoreDots() }
             Spacer(Modifier.width(6.dp))
-            PillButton("Done", { finish() })
+            PillButton(tr("Done"), { finish() })
             Spacer(Modifier.width(6.dp))
         }
         LazyColumn(
@@ -202,24 +203,24 @@ fun EditorScreen(route: EditorRoute, book: Notebook, model: NotesModel, onFinish
                             if (folder == null) Icon(Icons.Outlined.Folder, null, Modifier.size(17.dp))
                             else Box(Modifier.size(10.dp).background(folderTints[folder.color], CircleShape))
                             Spacer(Modifier.width(7.dp))
-                            Text(folder?.name ?: "Unfiled", style = MaterialTheme.typography.labelLarge,
+                            Text(folder?.name ?: tr("Unfiled"), style = MaterialTheme.typography.labelLarge,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                             Spacer(Modifier.width(4.dp))
-                            Icon(Icons.Rounded.KeyboardArrowDown, "Choose folder", Modifier.size(18.dp))
+                            Icon(Icons.Rounded.KeyboardArrowDown, tr("Choose folder"), Modifier.size(18.dp))
                         }
                     }
                     IconButton(onClick = { editor.update(note.copy(favorite = !note.favorite)) }) {
                         Icon(if (note.favorite) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
-                            if (note.favorite) "Remove from favorites" else "Add to favorites", tint = if (note.favorite) Heart else ink)
+                            if (note.favorite) tr("Remove from favorites") else tr("Add to favorites"), tint = if (note.favorite) Heart else ink)
                     }
                     IconButton(onClick = { editor.update(note.copy(pinned = !note.pinned)) }) {
                         Icon(if (note.pinned) Icons.Rounded.PushPin else Icons.Outlined.PushPin,
-                            if (note.pinned) "Unpin" else "Pin", Modifier.rotate(36f))
+                            if (note.pinned) tr("Unpin") else tr("Pin"), Modifier.rotate(36f))
                     }
                 }
                 Spacer(Modifier.height(18.dp))
                 WritingField(
-                    value = note.title, hint = "Title", style = MaterialTheme.typography.headlineLarge,
+                    value = note.title, hint = tr("Title"), style = MaterialTheme.typography.headlineLarge,
                     modifier = Modifier.focusRequester(titleFocus).onFocusChanged { if (it.isFocused) formatting = false },
                     onValue = { editor.update(editor.note.copy(title = it), "title") },
                     next = { bodyFocus.requestFocus() }
@@ -253,7 +254,7 @@ fun EditorScreen(route: EditorRoute, book: Notebook, model: NotesModel, onFinish
                         .clickable(role = Role.Checkbox) { editor.update(editor.note.toggled(task.id)) }
                         .semantics { contentDescription = if (task.done) "Uncheck ${task.text}" else "Check ${task.text}" },
                         contentAlignment = Alignment.CenterStart) { TaskBox(task.done, side = 21.dp) }
-                    WritingField(task.text, "List item", MaterialTheme.typography.bodyLarge.copy(
+                    WritingField(task.text, tr("List item"), MaterialTheme.typography.bodyLarge.copy(
                         textDecoration = if (task.done) TextDecoration.LineThrough else TextDecoration.None,
                         color = if (task.done) ink.copy(alpha = .55f) else ink),
                         modifier = Modifier.weight(1f).focusRequester(requester).onFocusChanged { if (it.isFocused) formatting = false },
@@ -264,7 +265,7 @@ fun EditorScreen(route: EditorRoute, book: Notebook, model: NotesModel, onFinish
                             if (task.text.isBlank()) { removeItem(task); focusManager.clearFocus(); keyboard?.hide() } else addItem(task.id)
                         })
                     IconButton(onClick = { removeItem(task) }, modifier = Modifier.size(38.dp)) {
-                        Icon(Icons.Rounded.Close, "Remove item", Modifier.size(19.dp), tint = ink.copy(.6f))
+                        Icon(Icons.Rounded.Close, tr("Remove item"), Modifier.size(19.dp), tint = ink.copy(.6f))
                     }
                 }
             }
@@ -273,7 +274,7 @@ fun EditorScreen(route: EditorRoute, book: Notebook, model: NotesModel, onFinish
                     verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.Add, null, Modifier.size(21.dp), tint = ink.copy(.75f))
                     Spacer(Modifier.width(9.dp))
-                    Text("Add item", style = MaterialTheme.typography.titleSmall, color = ink.copy(.75f))
+                    Text(tr("Add item"), style = MaterialTheme.typography.titleSmall, color = ink.copy(.75f))
                 }
             }
             item(key = "space") {
@@ -286,14 +287,14 @@ fun EditorScreen(route: EditorRoute, book: Notebook, model: NotesModel, onFinish
                 .padding(horizontal = 10.dp, vertical = 6.dp)) { showStyle ->
             if (showStyle) FormattingBar(editor) { formatting = false }
             else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                EditorTool("Format", Icons.Rounded.TextFields) { formatting = true; startWriting() }
-                EditorTool("Checklist", Icons.Outlined.CheckBox) { addItem() }
-                EditorTool("Sticker", Icons.Outlined.EmojiEmotions) { openPane(NotePane.Sticker) }
-                EditorTool("Color", Icons.Outlined.Palette) { openPane(NotePane.Color) }
-                EditorTool("Remind", if (note.due != null) Icons.Rounded.NotificationsActive else Icons.Outlined.Alarm) {
+                EditorTool(tr("Format"), Icons.Rounded.TextFields) { formatting = true; startWriting() }
+                EditorTool(tr("Checklist"), Icons.Outlined.CheckBox) { addItem() }
+                EditorTool(tr("Sticker"), Icons.Outlined.EmojiEmotions) { openPane(NotePane.Sticker) }
+                EditorTool(tr("Color"), Icons.Outlined.Palette) { openPane(NotePane.Color) }
+                EditorTool(tr("Remind"), if (note.due != null) Icons.Rounded.NotificationsActive else Icons.Outlined.Alarm) {
                     keyboard?.hide(); focusManager.clearFocus(); showReminder = true
                 }
-                EditorTool("Share", Icons.Outlined.Share, enabled = note.hasContent) { shareNote(context, note, model) }
+                EditorTool(tr("Share"), Icons.Outlined.Share, enabled = note.hasContent) { shareNote(context, note, model) }
             }
         }
     }

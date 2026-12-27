@@ -1,5 +1,6 @@
 package com.noted.app.viewmodel
 
+import com.noted.app.data.tr
 import android.app.Application
 import android.content.Context
 import android.net.Uri
@@ -77,7 +78,7 @@ class NotesModel(app: Application) : AndroidViewModel(app) {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
-                    messages.trySend(Notice("Couldn’t save your notes", "Retry") { book?.let { saves.trySend(it) } })
+                    messages.trySend(Notice(tr("Couldn’t save your notes"), tr("Retry")) { book?.let { saves.trySend(it) } })
                 }
             }
         }
@@ -154,20 +155,20 @@ class NotesModel(app: Application) : AndroidViewModel(app) {
     fun duplicate(note: Note) {
         val now = System.currentTimeMillis()
         save(note.copy(id = newId(), title = "${note.label} (copy)", pinned = false, created = now, deleted = null))
-        notifyUser("Note duplicated")
+        notifyUser(tr("Note duplicated"))
     }
 
     fun moveToTrash(id: String) {
         val current = book ?: return
         val note = current.note(id) ?: return
         change(current.copy(notes = current.notes.map { if (it.id == id) note.copy(deleted = System.currentTimeMillis()) else it }))
-        messages.trySend(Notice("Note moved to trash", "Undo") { restore(id, silent = true) })
+        messages.trySend(Notice(tr("Note moved to trash"), tr("Undo")) { restore(id, silent = true) })
     }
 
     fun restore(id: String, silent: Boolean = false) {
         val current = book ?: return
         change(current.copy(notes = current.notes.map { if (it.id == id) it.copy(deleted = null) else it }))
-        if (!silent) notifyUser("Note restored")
+        if (!silent) notifyUser(tr("Note restored"))
     }
 
     fun deletePermanently(id: String? = null) {
@@ -180,7 +181,7 @@ class NotesModel(app: Application) : AndroidViewModel(app) {
         val current = book ?: return
         val time = System.currentTimeMillis()
         change(current.copy(notes = current.notes.map { if (it.example && it.deleted == null) it.copy(deleted = time) else it }))
-        messages.trySend(Notice("Examples moved to trash", "Undo") {
+        messages.trySend(Notice(tr("Examples moved to trash"), tr("Undo")) {
             book?.let { updated -> change(updated.copy(notes = updated.notes.map {
                 if (it.example && it.deleted == time) it.copy(deleted = null) else it
             })) }
@@ -200,7 +201,7 @@ class NotesModel(app: Application) : AndroidViewModel(app) {
             folders = current.folders.filterNot { it.id == id },
             notes = current.notes.map { if (it.folderId == id) it.copy(folderId = null) else it }
         ))
-        notifyUser("Folder removed. Its notes are now in Unfiled.")
+        notifyUser(tr("Folder removed. Its notes are now in Unfiled."))
     }
 
     fun exportTo(uri: Uri) {
@@ -210,7 +211,7 @@ class NotesModel(app: Application) : AndroidViewModel(app) {
                 val text = codec.encodeToString(Backup.serializer(), Backup(FORMAT, snapshot))
                 requireNotNull(resolver.openOutputStream(uri)).bufferedWriter().use { it.write(text) }
             }
-            notifyUser("Backup saved")
+            notifyUser(tr("Backup saved"))
         }
     }
 
@@ -258,7 +259,7 @@ class NotesModel(app: Application) : AndroidViewModel(app) {
             // restore is recoverable from Settings.
             snapshotCurrentBook()
             change(next)
-            notifyUser("Backup restored · undo is in Settings")
+            notifyUser(tr("Backup restored · undo is in Settings"))
         }
         incoming = null
     }
@@ -286,14 +287,14 @@ class NotesModel(app: Application) : AndroidViewModel(app) {
             val json = withContext(Dispatchers.IO) { if (file.exists()) file.readText() else null }
             if (json == null) {
                 preImportAvailable = false
-                notifyUser("There’s no earlier notebook saved")
+                notifyUser(tr("There’s no earlier notebook saved"))
                 return@transfer
             }
             val restored = codec.decodeFromString(Notebook.serializer(), json)
             withContext(Dispatchers.IO) { file.delete() }
             preImportAvailable = false
             change(restored)
-            notifyUser("Previous notebook restored")
+            notifyUser(tr("Previous notebook restored"))
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.noted.app.ui.components
 
+import com.noted.app.data.tr
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -78,8 +79,8 @@ fun shareNote(context: Context, note: Note, model: NotesModel) {
         putExtra(Intent.EXTRA_SUBJECT, note.label)
         putExtra(Intent.EXTRA_TEXT, note.plainText.ifBlank { note.label })
     }
-    try { context.startActivity(Intent.createChooser(intent, "Share note")) }
-    catch (_: ActivityNotFoundException) { model.notifyUser("No sharing apps found") }
+    try { context.startActivity(Intent.createChooser(intent, tr("Share note"))) }
+    catch (_: ActivityNotFoundException) { model.notifyUser(tr("No sharing apps found")) }
 }
 
 @Composable
@@ -101,38 +102,38 @@ fun NoteMenu(
     NotedSheet(onDismiss) {
         when (page) {
             NotePane.Actions -> {
-                SheetTitle(note.label, onDismiss, subtitle = "Edited ${longDate(note.edited)}")
+                SheetTitle(note.label, onDismiss, subtitle = tr("Edited") + " " + longDate(note.edited))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Shortcut(if (note.pinned) "Unpin" else "Pin", if (note.pinned) Icons.Rounded.PushPin else Icons.Outlined.PushPin,
+                    Shortcut(if (note.pinned) tr("Unpin") else tr("Pin"), if (note.pinned) Icons.Rounded.PushPin else Icons.Outlined.PushPin,
                         rotation = 35f) { apply(note.copy(pinned = !note.pinned)) }
-                    Shortcut(if (note.favorite) "Unfavorite" else "Favorite",
+                    Shortcut(if (note.favorite) tr("Unfavorite") else tr("Favorite"),
                         if (note.favorite) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
                         tint = if (note.favorite) Heart else MaterialTheme.colorScheme.onSurface) { apply(note.copy(favorite = !note.favorite)) }
-                    Shortcut("Share", Icons.Outlined.Share, enabled = note.hasContent) {
+                    Shortcut(tr("Share"), Icons.Outlined.Share, enabled = note.hasContent) {
                         onDismiss(); shareNote(context, note, model)
                     }
                 }
                 Spacer(Modifier.height(15.dp))
-                ActionRow("Move to folder", Icons.Outlined.Folder, trailing = {
-                    Text(book.folder(note.folderId)?.name ?: "Unfiled", Modifier.widthIn(max = 118.dp), maxLines = 1,
+                ActionRow(tr("Move to folder"), Icons.Outlined.Folder, trailing = {
+                    Text(book.folder(note.folderId)?.name ?: tr("Unfiled"), Modifier.widthIn(max = 118.dp), maxLines = 1,
                         overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }) { page = NotePane.Folder }
-                ActionRow("Note color", Icons.Outlined.Palette, trailing = {
+                ActionRow(tr("Note color"), Icons.Outlined.Palette, trailing = {
                     Box(Modifier.size(23.dp).background(note.paper.swatch(), CircleShape).border(1.dp, Color.Black.copy(.07f), CircleShape))
                 }) { page = NotePane.Color }
-                ActionRow(if (note.sticker != null) "Change sticker" else "Add sticker", Icons.Outlined.EmojiEmotions,
+                ActionRow(if (note.sticker != null) tr("Change sticker") else tr("Add sticker"), Icons.Outlined.EmojiEmotions,
                     trailing = { note.sticker?.let { StickerArt(it, Modifier.size(30.dp)) } }) { page = NotePane.Sticker }
-                ActionRow("Make a copy", Icons.Outlined.ContentCopy, enabled = note.hasContent) {
+                ActionRow(tr("Make a copy"), Icons.Outlined.ContentCopy, enabled = note.hasContent) {
                     onDismiss(); model.duplicate(note)
                 }
                 HorizontalDivider(Modifier.padding(vertical = 5.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                ActionRow("Move to trash", Icons.Outlined.DeleteOutline, danger = true, enabled = book.note(note.id) != null) {
+                ActionRow(tr("Move to trash"), Icons.Outlined.DeleteOutline, danger = true, enabled = book.note(note.id) != null) {
                     onDismiss(); onTrash()
                 }
             }
             NotePane.Folder -> {
-                SheetTitle("Move to folder", onDismiss, back)
-                ActionRow("Unfiled", Icons.Outlined.FolderOpen, trailing = {
+                SheetTitle(tr("Move to folder"), onDismiss, back)
+                ActionRow(tr("Unfiled"), Icons.Outlined.FolderOpen, trailing = {
                     if (note.folderId == null) Icon(Icons.Rounded.Check, "Selected")
                 }) { apply(note.copy(folderId = null)) }
                 book.folders.forEach { folder ->
@@ -141,14 +142,14 @@ fun NoteMenu(
                     }) { apply(note.copy(folderId = folder.id)) }
                 }
                 HorizontalDivider(Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                ActionRow("New folder", Icons.Outlined.CreateNewFolder) { addFolder = true }
+                ActionRow(tr("New folder"), Icons.Outlined.CreateNewFolder) { addFolder = true }
             }
             NotePane.Color -> {
-                SheetTitle("Note color", onDismiss, back)
+                SheetTitle(tr("Note color"), onDismiss, back)
                 ColorGrid(note.paper) { apply(note.copy(paper = it)) }
             }
             NotePane.Sticker -> {
-                SheetTitle("Stickers", onDismiss, back)
+                SheetTitle(tr("Stickers"), onDismiss, back)
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Sticker.entries.chunked(4).forEach { row ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -166,7 +167,7 @@ fun NoteMenu(
                 }
                 if (note.sticker != null) {
                     Spacer(Modifier.height(12.dp))
-                    ActionRow("Remove sticker", Icons.Rounded.Close, danger = true) { apply(note.copy(sticker = null)) }
+                    ActionRow(tr("Remove sticker"), Icons.Rounded.Close, danger = true) { apply(note.copy(sticker = null)) }
                 }
             }
         }
@@ -189,12 +190,12 @@ private fun RowScope.Shortcut(text: String, icon: ImageVector, tint: Color = Mat
 fun TrashPreview(note: Note, model: NotesModel, onDismiss: () -> Unit) {
     var confirm by rememberSaveable { mutableStateOf(false) }
     if (confirm) {
-        ConfirmDialog("Delete permanently?", "This note can’t be recovered after you delete it.",
-            "Delete", { confirm = false }) { confirm = false; onDismiss(); model.deletePermanently(note.id) }
+        ConfirmDialog(tr("Delete permanently?"), tr("This note can’t be recovered after you delete it."),
+            tr("Delete"), { confirm = false }) { confirm = false; onDismiss(); model.deletePermanently(note.id) }
         return
     }
     NotedSheet(onDismiss) {
-        SheetTitle("In trash", onDismiss, subtitle = "Deleted ${longDate(note.deleted ?: note.edited)}")
+        SheetTitle(tr("In trash"), onDismiss, subtitle = "Deleted ${longDate(note.deleted ?: note.edited)}")
         Column(Modifier.fillMaxWidth().background(note.paper.shade(), RoundedCornerShape(20.dp)).padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (note.title.isNotBlank()) Text(note.title, style = MaterialTheme.typography.titleLarge)
@@ -210,7 +211,7 @@ fun TrashPreview(note: Note, model: NotesModel, onDismiss: () -> Unit) {
             }
         }
         Spacer(Modifier.height(12.dp))
-        ActionRow("Restore note", Icons.Outlined.Restore) { onDismiss(); model.restore(note.id) }
-        ActionRow("Delete permanently", Icons.Outlined.DeleteForever, danger = true) { confirm = true }
+        ActionRow(tr("Restore note"), Icons.Outlined.Restore) { onDismiss(); model.restore(note.id) }
+        ActionRow(tr("Delete permanently"), Icons.Outlined.DeleteForever, danger = true) { confirm = true }
     }
 }

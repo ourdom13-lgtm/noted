@@ -1,5 +1,6 @@
 package com.noted.app.ui.screens
 
+import com.noted.app.data.tr
 import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -60,6 +61,9 @@ import androidx.compose.ui.unit.dp
 import com.noted.app.R
 import com.noted.app.data.Appearance
 import com.noted.app.data.Notebook
+import androidx.compose.material.icons.outlined.PhoneAndroid
+import androidx.compose.material.icons.outlined.Translate
+import com.noted.app.data.Language
 import com.noted.app.data.noteCount
 import com.noted.app.security.AppLock
 import com.noted.app.security.LockDelay
@@ -81,7 +85,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private enum class Panel { Theme, Sort, Color, Examples, LockDelay }
+private enum class Panel { Theme, Sort, Color, Examples, LockDelay, Language }
 
 // The steps of setting, changing or removing the PIN. Kept here so the sheet
 // only has to know which question to ask next.
@@ -116,11 +120,11 @@ fun SettingsScreen(book: Notebook, model: NotesModel, onTrash: () -> Unit) {
                 scope.launch {
                     withContext(Dispatchers.Default) { lock.setPin(pin) }
                     closePinFlow()
-                    model.notifyUser("App lock is on. Notepad asks for your PIN each time it opens.")
+                    model.notifyUser(tr("App lock is on. Notepad asks for your PIN each time it opens."))
                 }
             } else {
                 firstPin = ""
-                pinError = "Those PINs didn't match. Choose it again."
+                pinError = tr("Those PINs didn't match. Choose it again.")
                 lockStep = LockStep.Enable
             }
             LockStep.Disable -> scope.launch {
@@ -128,15 +132,15 @@ fun SettingsScreen(book: Notebook, model: NotesModel, onTrash: () -> Unit) {
                 if (matches) {
                     lock.removePin()
                     closePinFlow()
-                    model.notifyUser("App lock is off")
-                } else pinError = "Wrong PIN. Try again."
+                    model.notifyUser(tr("App lock is off"))
+                } else pinError = tr("Wrong PIN. Try again.")
             }
             LockStep.ChangeVerify -> scope.launch {
                 val matches = withContext(Dispatchers.Default) { lock.check(pin) }
                 if (matches) {
                     pinError = null
                     lockStep = LockStep.ChangeNew
-                } else pinError = "Wrong PIN. Try again."
+                } else pinError = tr("Wrong PIN. Try again.")
             }
             LockStep.ChangeNew -> {
                 firstPin = pin
@@ -147,11 +151,11 @@ fun SettingsScreen(book: Notebook, model: NotesModel, onTrash: () -> Unit) {
                 scope.launch {
                     withContext(Dispatchers.Default) { lock.setPin(pin) }
                     closePinFlow()
-                    model.notifyUser("Your PIN was changed")
+                    model.notifyUser(tr("Your PIN was changed"))
                 }
             } else {
                 firstPin = ""
-                pinError = "Those PINs didn't match. Choose it again."
+                pinError = tr("Those PINs didn't match. Choose it again.")
                 lockStep = LockStep.ChangeNew
             }
             null -> Unit
@@ -168,30 +172,35 @@ fun SettingsScreen(book: Notebook, model: NotesModel, onTrash: () -> Unit) {
             if (create) save.launch("Notepad backup.json")
             else open.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
         } catch (_: ActivityNotFoundException) {
-            model.notifyUser("No file picker is available on this device")
+            model.notifyUser(tr("No file picker is available on this device"))
         }
     }
     Column(Modifier.fillMaxSize()) {
-        HeaderRow { PageTitle("Settings") }
+        HeaderRow { PageTitle(tr("Settings")) }
         LazyColumn(contentPadding = PaddingValues(start = pageMargin(), end = pageMargin(), bottom = 26.dp),
             verticalArrangement = Arrangement.spacedBy(22.dp)) {
             item {
-                SettingGroup("Appearance") {
-                    ActionRow("Theme", Icons.Outlined.SettingsBrightness, trailing = { Value(prefs.appearance.label) }) { panel = Panel.Theme }
-                    ActionRow("View & sort", Icons.Outlined.Tune, trailing = { Value(if (prefs.grid) "Grid" else "List") }) { panel = Panel.Sort }
-                    ActionRow("Default note color", Icons.Outlined.Palette, trailing = {
+                SettingGroup(tr("Appearance")) {
+                    ActionRow(tr("Theme"), Icons.Outlined.SettingsBrightness, trailing = { Value(tr(prefs.appearance.label)) }) { panel = Panel.Theme }
+                    ActionRow(tr("View & sort"), Icons.Outlined.Tune, trailing = { Value(if (prefs.grid) tr("Grid") else tr("List")) }) { panel = Panel.Sort }
+                    ActionRow(tr("Default note color"), Icons.Outlined.Palette, trailing = {
                         Box(Modifier.size(23.dp).background(prefs.defaultColor.swatch(), CircleShape).border(1.dp, Color.Black.copy(.06f), CircleShape))
                         Arrow()
                     }) { panel = Panel.Color }
-                    ActionRow("Show dates", Icons.Outlined.Schedule, trailing = {
+                    ActionRow(tr("Show dates"), Icons.Outlined.Schedule, trailing = {
                         Switch(checked = prefs.showDates, onCheckedChange = null, colors = SwitchDefaults.colors(
                             checkedThumbColor = Ink, checkedTrackColor = Sun, checkedBorderColor = Sun))
                     }) { model.options(prefs.copy(showDates = !prefs.showDates)) }
                 }
             }
             item {
-                SettingGroup("Privacy") {
-                    ActionRow("App lock", Icons.Outlined.Lock, trailing = {
+                SettingGroup(tr("Language")) {
+                    ActionRow(tr("App language"), Icons.Outlined.Language, trailing = { Value(if (prefs.language == Language.System) tr("Use device language") else prefs.language.label) }) { panel = Panel.Language }
+                }
+            }
+            item {
+                SettingGroup(tr("Privacy")) {
+                    ActionRow(tr("App lock"), Icons.Outlined.Lock, trailing = {
                         Switch(checked = lock.enabled, onCheckedChange = null, colors = SwitchDefaults.colors(
                             checkedThumbColor = Ink, checkedTrackColor = Sun, checkedBorderColor = Sun))
                     }) {
@@ -200,20 +209,20 @@ fun SettingsScreen(book: Notebook, model: NotesModel, onTrash: () -> Unit) {
                         lockStep = if (lock.enabled) LockStep.Disable else LockStep.Enable
                     }
                     if (lock.enabled) {
-                        ActionRow("Lock after", Icons.Outlined.Schedule, trailing = { Value(lock.delay.label) }) {
+                        ActionRow(tr("Lock after"), Icons.Outlined.Schedule, trailing = { Value(tr(lock.delay.label)) }) {
                             panel = Panel.LockDelay
                         }
-                        ActionRow("Change PIN", Icons.Outlined.Edit, trailing = { Arrow() }) {
+                        ActionRow(tr("Change PIN"), Icons.Outlined.Edit, trailing = { Arrow() }) {
                             pinError = null
                             lockStep = LockStep.ChangeVerify
                         }
-                        ActionRow("Note titles in notifications", Icons.Outlined.NotificationsActive, trailing = {
+                        ActionRow(tr("Note titles in notifications"), Icons.Outlined.NotificationsActive, trailing = {
                             Switch(checked = lock.titlesInNotifications, onCheckedChange = null, colors = SwitchDefaults.colors(
                                 checkedThumbColor = Ink, checkedTrackColor = Sun, checkedBorderColor = Sun))
                         }) { lock.setNotificationTitles(!lock.titlesInNotifications) }
                         Text(
                             "A 4-digit PIN keeps the notes on this phone private. There is no way to recover it, " +
-                                "so keep a backup of your notes somewhere safe.",
+                                tr("so keep a backup of your notes somewhere safe."),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp)
@@ -222,17 +231,17 @@ fun SettingsScreen(book: Notebook, model: NotesModel, onTrash: () -> Unit) {
                 }
             }
             item {
-                SettingGroup("Your notes") {
-                    ActionRow("Trash", Icons.Outlined.DeleteOutline, trailing = { Value(noteCount(book.trashCount)) }, onClick = onTrash)
-                    ActionRow("Save backup", Icons.Outlined.FileDownload, trailing = { Arrow() }) { pickBackup(create = true) }
-                    ActionRow("Restore backup", Icons.Outlined.FileUpload, trailing = { Arrow() }) { pickBackup(create = false) }
+                SettingGroup(tr("Your notes")) {
+                    ActionRow(tr("Trash"), Icons.Outlined.DeleteOutline, trailing = { Value(noteCount(book.trashCount)) }, onClick = onTrash)
+                    ActionRow(tr("Save backup"), Icons.Outlined.FileDownload, trailing = { Arrow() }) { pickBackup(create = true) }
+                    ActionRow(tr("Restore backup"), Icons.Outlined.FileUpload, trailing = { Arrow() }) { pickBackup(create = false) }
                     if (model.preImportAvailable) {
-                        ActionRow("Undo last restore", Icons.AutoMirrored.Outlined.Undo, trailing = { Arrow() }) {
+                        ActionRow(tr("Undo last restore"), Icons.AutoMirrored.Outlined.Undo, trailing = { Arrow() }) {
                             askUndoRestore = true
                         }
                     }
                     if (book.notes.any { it.example && it.deleted == null }) {
-                        ActionRow("Remove example notes", Icons.Outlined.EmojiEmotions, trailing = { Arrow() }) { panel = Panel.Examples }
+                        ActionRow(tr("Remove example notes"), Icons.Outlined.EmojiEmotions, trailing = { Arrow() }) { panel = Panel.Examples }
                     }
                 }
             }
@@ -240,14 +249,14 @@ fun SettingsScreen(book: Notebook, model: NotesModel, onTrash: () -> Unit) {
                 Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                     Image(painterResource(R.drawable.noted_logo), null, Modifier.size(28.dp))
                     Spacer(Modifier.width(10.dp))
-                    Text("Notes are saved on this device", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr("Notes are saved on this device"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
     }
     when (panel) {
         Panel.Theme -> NotedSheet({ panel = null }) {
-            SheetTitle("Theme", { panel = null })
+            SheetTitle(tr("Theme"), { panel = null })
             Appearance.entries.forEach { choice ->
                 val selected = prefs.appearance == choice
                 val image = when (choice) {
@@ -255,15 +264,30 @@ fun SettingsScreen(book: Notebook, model: NotesModel, onTrash: () -> Unit) {
                     Appearance.Light -> Icons.Outlined.LightMode
                     Appearance.Dark -> Icons.Outlined.DarkMode
                 }
-                ActionRow(if (choice == Appearance.System) "Use device theme" else choice.label, image, trailing = {
+                ActionRow(if (choice == Appearance.System) tr("Use device theme") else choice.label, image, trailing = {
                     Box(Modifier.size(21.dp).border(if (selected) 6.dp else 1.5.dp,
                         if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape))
                 }) { model.options(prefs.copy(appearance = choice)); panel = null }
             }
         }
+        Panel.Language -> NotedSheet({ panel = null }) {
+            SheetTitle(tr("Language"), { panel = null }, subtitle = tr("App language"))
+            Language.entries.forEach { choice ->
+                val selected = prefs.language == choice
+                val image = when (choice) {
+                    Language.System -> Icons.Outlined.PhoneAndroid
+                    Language.English -> Icons.Outlined.Translate
+                    Language.Khmer -> Icons.Outlined.Translate
+                }
+                ActionRow(if (choice == Language.System) tr("Use device language") else choice.label, image, trailing = {
+                    Box(Modifier.size(21.dp).border(if (selected) 6.dp else 1.5.dp,
+                        if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape))
+                }) { model.options(prefs.copy(language = choice)); panel = null }
+            }
+        }
         Panel.Sort -> ViewOptionsSheet(prefs, model::options) { panel = null }
         Panel.LockDelay -> NotedSheet({ panel = null }) {
-            SheetTitle("Lock after", { panel = null }, subtitle = "How long Notepad may sit in the background")
+            SheetTitle(tr("Lock after"), { panel = null }, subtitle = tr("How long Notepad may sit in the background"))
             LockDelay.entries.forEach { choice ->
                 val selected = lock.delay == choice
                 ActionRow(choice.label, Icons.Outlined.Schedule, trailing = {
@@ -273,46 +297,46 @@ fun SettingsScreen(book: Notebook, model: NotesModel, onTrash: () -> Unit) {
             }
         }
         Panel.Color -> NotedSheet({ panel = null }) {
-            SheetTitle("Default note color", { panel = null })
+            SheetTitle(tr("Default note color"), { panel = null })
             ColorGrid(prefs.defaultColor) { model.options(prefs.copy(defaultColor = it)); panel = null }
         }
-        Panel.Examples -> ConfirmDialog("Remove example notes?", "Only untouched examples will move to the trash. Your own notes and edited examples will stay.",
-            "Remove", { panel = null }) { panel = null; model.removeExamples() }
+        Panel.Examples -> ConfirmDialog(tr("Remove example notes?"), "Only untouched examples will move to the trash. Your own notes and edited examples will stay.",
+            tr("Remove"), { panel = null }) { panel = null; model.removeExamples() }
         null -> Unit
     }
     lockStep?.let { step ->
         val title = when (step) {
-            LockStep.Enable -> "Set a PIN"
-            LockStep.Confirm -> "One more time"
-            LockStep.Disable -> "Turn off app lock"
-            LockStep.ChangeVerify -> "Enter your current PIN"
-            LockStep.ChangeNew -> "New PIN"
-            LockStep.ChangeConfirm -> "One more time"
+            LockStep.Enable -> tr("Set a PIN")
+            LockStep.Confirm -> tr("One more time")
+            LockStep.Disable -> tr("Turn off app lock")
+            LockStep.ChangeVerify -> tr("Enter your current PIN")
+            LockStep.ChangeNew -> tr("New PIN")
+            LockStep.ChangeConfirm -> tr("One more time")
         }
         val subtitle = when (step) {
             LockStep.Enable -> "Choose 4 digits you'll remember. It can't be recovered later."
-            LockStep.Confirm -> "Type the same 4 digits again."
-            LockStep.Disable -> "Confirm it's you before the lock comes off."
-            LockStep.ChangeVerify -> "Then choose a new one."
-            LockStep.ChangeNew -> "Choose 4 new digits."
-            LockStep.ChangeConfirm -> "Type the new PIN again."
+            LockStep.Confirm -> tr("Type the same 4 digits again.")
+            LockStep.Disable -> tr("Confirm it's you before the lock comes off.")
+            LockStep.ChangeVerify -> tr("Then choose a new one.")
+            LockStep.ChangeNew -> tr("Choose 4 new digits.")
+            LockStep.ChangeConfirm -> tr("Type the new PIN again.")
         }
         PinSheet(title, subtitle, pinError, onPin = { pin -> submitPin(pin) }, onDismiss = { closePinFlow() })
     }
     if (model.transferring) AlertDialog(onDismissRequest = {}, confirmButton = {}, text = {
         Row(verticalAlignment = Alignment.CenterVertically) {
             CircularProgressIndicator(Modifier.size(26.dp), strokeWidth = 3.dp)
-            Spacer(Modifier.width(16.dp)); Text("Processing backup…")
+            Spacer(Modifier.width(16.dp)); Text(tr("Processing backup…"))
         }
     })
     model.incoming?.let { next ->
-        ConfirmDialog("Restore backup?", "This backup contains ${noteCount(next.notes.size)}. Restoring it replaces all notes, folders, trash and settings on this device. You can undo this afterwards from Settings.",
-            "Restore", { model.finishImport(false) }) { model.finishImport(true) }
+        ConfirmDialog(tr("Restore backup?"), "This backup contains ${noteCount(next.notes.size)}. Restoring it replaces all notes, folders, trash and settings on this device. You can undo this afterwards from Settings.",
+            tr("Restore"), { model.finishImport(false) }) { model.finishImport(true) }
     }
     if (askUndoRestore) ConfirmDialog(
         "Bring back the earlier notebook?",
         "The notes you had before the last restore replace everything on this device. What you see now will not be kept.",
-        "Bring back", { askUndoRestore = false }, danger = false
+        tr("Bring back"), { askUndoRestore = false }, danger = false
     ) { askUndoRestore = false; model.undoRestore() }
 }
 

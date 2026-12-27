@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.noted.app.R
+import com.noted.app.data.Lang
 
 val Sans = FontFamily(
     Font(R.font.dmsans_400, FontWeight.Normal), Font(R.font.dmsans_500, FontWeight.Medium),
@@ -27,11 +28,23 @@ val Sans = FontFamily(
     Font(R.font.dmsans_bold_italic, FontWeight.Bold, FontStyle.Italic)
 )
 
-private fun face(size: Int, line: Int, weight: FontWeight, spacing: Float = 0f) = TextStyle(
-    fontFamily = Sans, fontSize = size.sp, lineHeight = line.sp, fontWeight = weight, letterSpacing = spacing.sp
-)
+/**
+ * Khmer stacks vowels and sub-consonants under the main letter, so it needs more
+ * room between lines than Latin and none of the negative tracking the Latin
+ * headlines use. Both are handled here, in one place.
+ */
+private fun face(size: Int, line: Int, weight: FontWeight, spacing: Float = 0f): TextStyle {
+    val khmer = Lang.khmer()
+    return TextStyle(
+        fontFamily = Sans,
+        fontSize = size.sp,
+        lineHeight = (if (khmer) (line * 1.26f).toInt() else line).sp,
+        fontWeight = weight,
+        letterSpacing = (if (khmer) 0f else spacing).sp
+    )
+}
 
-private val type = Typography(
+fun notedTypography(): Typography = Typography(
     displaySmall = face(34, 41, FontWeight.Black, -1.55f),
     headlineLarge = face(32, 39, FontWeight.ExtraBold, -1.2f),
     headlineMedium = face(26, 33, FontWeight.ExtraBold, -.9f),
@@ -82,11 +95,11 @@ fun AgonAppTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composabl
     CompositionLocalProvider(LocalDark provides darkTheme) {
         MaterialTheme(
             colorScheme = if (darkTheme) dark else light,
-            typography = type,
+            typography = notedTypography(),
             shapes = Shapes(
-                extraSmall = RoundedCornerShape(8.dp), small = RoundedCornerShape(12.dp),
-                medium = RoundedCornerShape(18.dp), large = RoundedCornerShape(22.dp),
-                extraLarge = RoundedCornerShape(28.dp)
+                extraSmall = RoundedCornerShape(9.dp), small = RoundedCornerShape(13.dp),
+                medium = RoundedCornerShape(20.dp), large = RoundedCornerShape(24.dp),
+                extraLarge = RoundedCornerShape(30.dp)
             ),
             content = content
         )
