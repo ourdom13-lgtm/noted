@@ -57,6 +57,24 @@ I have no emulator, so I cannot watch any of it run. What I can do:
 
 ---
 
+## What the reference clips changed
+
+Five clips in the user's "Animation example" folder, watched frame by frame:
+
+| Clip | What it is | What I took from it |
+| --- | --- | --- |
+| `Rise - Motion UI Design` | paged card carousel, centre card rises into focus, neighbours dimmed behind | depth via scale + fade on enter, not just translation |
+| `AI Agent Animated Loading State Indicators` | 20 looping loading glyphs on cream cards — dots, scanning grids, drawing paths, counting rings | loading deserves personality: skeletons and drawn ticks instead of a spinner |
+| `Minimal App Design for Self Care` | app walkthrough — skeleton wipes into content, cards stagger in, headline rises, input bar rises | staggered fade+scale entrances; skeletons over spinners |
+| `Pinterest #1014…` | one-time-code entry — pills morph into slots, digits pop in, error turns red, success morphs to a green check | exactly the language for our PIN pad: pop, shake, colour |
+| `Pinterest #9779…` | showreel of looping micro glyph animations, all with overshoot | input feedback can bounce; my "nothing overshoots" rule was too broad |
+
+The correction that matters: **no overshoot was the wrong universal rule.** The
+split is now explicit — travel (screens, shared elements, sheets) stays calm and
+weightless-free, while *direct input feedback* (press, tick, PIN digit, chip)
+uses `bouncy()`, damping 0.58. References 01, 03 and 04 are nearly all overshoot,
+and that is exactly what was missing.
+
 ## Part 2 — images and attachments
 
 ### What the user gets

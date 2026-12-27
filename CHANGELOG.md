@@ -17,6 +17,16 @@ All notable changes to Noted. Versions follow the GitHub release tags.
 - **Respects "Remove animations".** With Android's animator scale at 0, every
   entrance and press response is instant.
 
+### Motion, part 2
+- **Card grows into the editor.** Tapping a note grows the card itself into the
+  page instead of sliding a screen over the grid.
+- **Skeletons, not a spinner.** While the notebook opens, the app shows a sketch
+  of itself: paper-shaped blocks breathing in sequence.
+- **The tick draws itself.** Checking off a task fills the box with a small
+  overshoot, then draws the tick along both strokes.
+- **Wrong PIN shakes.** The dot row springs as dots fill, and a rejected code
+  shakes the row and turns it red.
+
 ## v1.4.0 — Khmer, and a quieter layout
 
 ### Added
