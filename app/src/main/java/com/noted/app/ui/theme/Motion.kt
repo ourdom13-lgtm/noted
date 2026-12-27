@@ -30,14 +30,18 @@ import kotlinx.coroutines.delay
  */
 object Calm {
     /** Cards rise and fade in one after another on first show, not on every scroll. */
-    const val STAGGER_MS = 28
+    const val STAGGER_MS = 45
     const val STAGGER_MAX = 6
 
     /** How far a surface dips under a finger. */
-    const val PRESS_SCALE = 0.982f
+    const val PRESS_SCALE = 0.955f
 
-    /** How far an entering card travels, in dp. */
-    const val RISE_DP = 10f
+    /** How far an entering card travels, in dp. How much it scales up from. */
+    const val RISE_DP = 22f
+    const val ENTER_SCALE = 0.94f
+
+    /** How far the page behind a transition recedes. */
+    const val RECEDE_SCALE = 0.955f
 }
 
 /**
@@ -52,7 +56,19 @@ fun <T> bouncy(): SpringSpec<T> = spring(dampingRatio = 0.58f, stiffness = 520f)
 fun <T> calmSpring(): SpringSpec<T> = spring(dampingRatio = 1f, stiffness = 260f)
 
 /** Travel: screen changes and anything that crosses the screen. Heavier, slower. */
-fun <T> calmSlow(): SpringSpec<T> = spring(dampingRatio = 1f, stiffness = 170f)
+fun <T> calmSlow(): SpringSpec<T> = spring(dampingRatio = 1f, stiffness = 120f)
+
+/**
+ * Expo-out, measured rather than guessed. In the reference clip the centre card
+ * goes from half size to full size in 770 ms, and 62 % of that distance is
+ * covered in the first 200 ms: a violent start with a long visible settle. That
+ * tail is what reads as weight; a 320 ms tween of the same distance reads as a
+ * flick, because there is no time left for the settle to be seen.
+ */
+val ExpoOut = CubicBezierEasing(.16f, 1f, .3f, 1f)
+
+/** Heavy travel: the measured curve, for things that move across the screen. */
+fun <T> calmTravel(): TweenSpec<T> = tween(durationMillis = 620, easing = ExpoOut)
 
 /** A crossfade with no travel. */
 fun <T> calmFade(delayMillis: Int = 0): TweenSpec<T> =
@@ -60,7 +76,7 @@ fun <T> calmFade(delayMillis: Int = 0): TweenSpec<T> =
 
 /** Entrances that come up from below: fast out of the gate, long glide to a stop. */
 fun <T> calmRise(delayMillis: Int = 0): TweenSpec<T> =
-    tween(durationMillis = 320, delayMillis = delayMillis, easing = CubicBezierEasing(.2f, .7f, .1f, 1f))
+    tween(durationMillis = 520, delayMillis = delayMillis, easing = ExpoOut)
 
 /**
  * True when Android is set to "Remove animations" (animator duration scale 0).

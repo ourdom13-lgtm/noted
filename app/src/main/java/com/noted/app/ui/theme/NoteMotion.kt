@@ -35,7 +35,7 @@ fun Modifier.noteSharedBounds(key: String?): Modifier {
         this@noteSharedBounds.sharedBounds(
             sharedContentState = rememberSharedContentState(key = key),
             animatedVisibilityScope = motion.animationScope,
-            boundsTransform = { _, _ -> calmSlow() }
+            boundsTransform = { _, _ -> calmTravel() }
         )
     }
 }

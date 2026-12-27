@@ -92,8 +92,13 @@ fun NoteCard(
             .fillMaxWidth()
             .noteSharedBounds(noteKey(note.id))
             .graphicsLayer {
+                // Fade, rise and grow together: the references never move a card
+                // on one axis only.
                 alpha = arrived
                 translationY = (1f - arrived) * risePx
+                val scale = Calm.ENTER_SCALE + (1f - Calm.ENTER_SCALE) * arrived
+                scaleX = scale
+                scaleY = scale
             }
             .pressScale(interactions)
             .clip(shape).background(tint)

@@ -10,6 +10,10 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import com.noted.app.ui.theme.rememberReduceMotion
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import com.noted.app.ui.theme.calmTravel
+import com.noted.app.ui.theme.Calm
 import com.noted.app.ui.theme.calmFade
 import com.noted.app.ui.theme.calmRise
 import com.noted.app.data.Lang
@@ -255,12 +259,20 @@ private fun NotebookApp(model: NotesModel, startNoteId: String?, onStartNoteShow
             // Calm and weighty: a longer ease-out and a shorter travel than before.
             // The old 230 ms / width-eighth slide read as a flick; this arrives.
             enterTransition = {
-                slideInHorizontally(calmRise()) { it / 10 } + fadeIn(calmFade())
+                slideInHorizontally(calmTravel()) { it / 7 } + fadeIn(calmFade()) +
+                    scaleIn(initialScale = Calm.RECEDE_SCALE, animationSpec = calmTravel())
             },
-            exitTransition = { fadeOut(calmFade()) },
-            popEnterTransition = { fadeIn(calmFade()) },
+            exitTransition = {
+                // The page being left recedes and dims instead of just fading, so
+                // arriving somewhere has depth.
+                fadeOut(tween(300)) + scaleOut(targetScale = Calm.RECEDE_SCALE, animationSpec = calmTravel())
+            },
+            popEnterTransition = {
+                fadeIn(calmFade()) + scaleIn(initialScale = Calm.RECEDE_SCALE, animationSpec = calmTravel())
+            },
             popExitTransition = {
-                slideOutHorizontally(calmRise()) { it / 10 } + fadeOut(calmFade())
+                slideOutHorizontally(calmTravel()) { it / 7 } + fadeOut(tween(300)) +
+                    scaleOut(targetScale = Calm.RECEDE_SCALE, animationSpec = calmTravel())
             }
         ) {
             composable<DashboardRoute> {
