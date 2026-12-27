@@ -31,6 +31,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.lazy.staggeredgrid.itemsIndexed
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
@@ -117,6 +118,10 @@ fun HomeScreen(
         while (true) { delay(60000); midnight = dayStart(); now = System.currentTimeMillis() }
     }
     val gridState = rememberLazyStaggeredGridState()
+    // Notes that have already made their entrance on this shelf. Cleared when the
+    // shelf changes, so switching to Folders replays it — but scrolling back up
+    // does not.
+    val arrived = remember(shelf, folderId) { mutableSetOf<String>() }
     val trash = shelf == Shelf.Trash
     val options = book.options
     val results = remember(
@@ -213,10 +218,14 @@ fun HomeScreen(
                     contentPadding = PaddingValues(start = gutter, end = gutter, bottom = if (onCreate == null) 20.dp else 94.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    items(results, key = { it.id }) { note ->
+                    itemsIndexed(results, key = { _, note -> note.id }) { index, note ->
+                        // Arrive once per shelf visit: a note that has already been
+                        // seen (scrolled off and back) does not animate again.
+                        val entering = remember(note.id, shelf, folderId) { arrived.add(note.id) }
                         NoteCard(
                             note, width = width, grid = columns > 1, dates = options.showDates || trash, midnight = midnight,
-                            query = query.trim(), onOpen = { if (trash) menuId = note.id else onOpen?.invoke(note.id) },
+                            query = query.trim(), entering = entering, order = index,
+                            onOpen = { if (trash) menuId = note.id else onOpen?.invoke(note.id) },
                             onMore = { menuId = note.id }, onUpdate = { model.save(it, touch = false) }, modifier = Modifier.animateItem(
                                 fadeInSpec = tween(180),
                                 fadeOutSpec = tween(120),

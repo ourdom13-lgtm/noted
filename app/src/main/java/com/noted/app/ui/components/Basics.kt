@@ -6,6 +6,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.noted.app.ui.theme.pressScale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -43,6 +45,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -99,7 +102,10 @@ fun RowScope.PageTitle(title: String) {
 
 @Composable
 fun PillButton(text: String, onClick: () -> Unit, icon: ImageVector? = null, enabled: Boolean = true) {
+    val interactions = remember { MutableInteractionSource() }
     Button(onClick = onClick, enabled = enabled, shape = CircleShape,
+        modifier = Modifier.pressScale(interactions, enabled = enabled),
+        interactionSource = interactions,
         contentPadding = PaddingValues(horizontal = 19.dp, vertical = 12.dp)) {
         if (icon != null) {
             Icon(icon, null, Modifier.size(18.dp))

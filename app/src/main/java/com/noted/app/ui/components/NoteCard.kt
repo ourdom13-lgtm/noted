@@ -4,6 +4,13 @@ import com.noted.app.data.Lang
 import com.noted.app.data.tr
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.graphicsLayer
+import com.noted.app.ui.theme.Calm
+import com.noted.app.ui.theme.pressScale
+import com.noted.app.ui.theme.rememberEntranceProgress
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -59,7 +66,9 @@ import com.noted.app.ui.theme.shade
 @Composable
 fun NoteCard(
     note: Note, width: Dp, grid: Boolean, dates: Boolean, midnight: Long, query: String,
-    onOpen: () -> Unit, onMore: () -> Unit, onUpdate: (Note) -> Unit, modifier: Modifier = Modifier
+    onOpen: () -> Unit, onMore: () -> Unit, onUpdate: (Note) -> Unit, modifier: Modifier = Modifier,
+    /** True only the first time this note is seen on a shelf; drives the entrance. */
+    entering: Boolean = false, order: Int = 0
 ) {
     val tint by animateColorAsState(note.paper.shade(), tween(200), label = "Paper tint")
     val active = note.deleted == null
@@ -72,9 +81,22 @@ fun NoteCard(
         fontSize = when { tiny -> 13.sp; compact -> 14.sp; else -> 14.5.sp }, lineHeight = 20.sp)
     val shape = MaterialTheme.shapes.large
     val haptic = LocalHapticFeedback.current
-    Column(modifier.fillMaxWidth().clip(shape).background(tint)
+    val interactions = remember { MutableInteractionSource() }
+    // 0..1: cards rise the last few dp and fade in, one after another.
+    val arrived = rememberEntranceProgress(animate = entering, order = order)
+    val risePx = with(LocalDensity.current) { Calm.RISE_DP.dp.toPx() }
+    Column(
+        modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                alpha = arrived
+                translationY = (1f - arrived) * risePx
+            }
+            .pressScale(interactions)
+            .clip(shape).background(tint)
         .then(if (note.paper == Paper.White) Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape) else Modifier)
-        .combinedClickable(onClick = onOpen, onClickLabel = tr("Open note"), onLongClickLabel = tr("Note options"), onLongClick = {
+        .combinedClickable(interactionSource = interactions, indication = LocalIndication.current,
+            onClick = onOpen, onClickLabel = tr("Open note"), onLongClickLabel = tr("Note options"), onLongClick = {
             haptic.performHapticFeedback(HapticFeedbackType.LongPress); onMore()
         }).padding(top = 16.dp)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = inset)) {

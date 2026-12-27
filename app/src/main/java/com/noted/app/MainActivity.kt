@@ -1,5 +1,7 @@
 package com.noted.app
 
+import com.noted.app.ui.theme.calmFade
+import com.noted.app.ui.theme.calmRise
 import com.noted.app.data.Lang
 import com.noted.app.data.Language
 import com.noted.app.data.tr
@@ -229,13 +231,15 @@ private fun NotebookApp(model: NotesModel, startNoteId: String?, onStartNoteShow
             startDestination = DashboardRoute,
             // A short slide from the edge plus a fade. The old third-of-screen
             // slide read as a jump on large phones; an eighth reads as motion.
+            // Calm and weighty: a longer ease-out and a shorter travel than before.
+            // The old 230 ms / width-eighth slide read as a flick; this arrives.
             enterTransition = {
-                slideInHorizontally(tween(230, easing = FastOutSlowInEasing)) { it / 8 } + fadeIn(tween(170))
+                slideInHorizontally(calmRise()) { it / 10 } + fadeIn(calmFade())
             },
-            exitTransition = { fadeOut(tween(130)) },
-            popEnterTransition = { fadeIn(tween(170)) },
+            exitTransition = { fadeOut(calmFade()) },
+            popEnterTransition = { fadeIn(calmFade()) },
             popExitTransition = {
-                slideOutHorizontally(tween(210, easing = FastOutSlowInEasing)) { it / 8 } + fadeOut(tween(130))
+                slideOutHorizontally(calmRise()) { it / 10 } + fadeOut(calmFade())
             }
         ) {
             composable<DashboardRoute> {
@@ -296,7 +300,7 @@ private fun Dashboard(
             // Fade-through, not crossfade: the outgoing section fades out before the
             // next fades in, so two heavy grids are never composed at the same time.
             // Overlapping them was what made tab switches stutter on slower phones.
-            transitionSpec = { fadeIn(tween(150, delayMillis = 70)) togetherWith fadeOut(tween(70)) },
+            transitionSpec = { fadeIn(calmFade(delayMillis = 80)) togetherWith fadeOut(calmFade()) },
             contentKey = { it },
             label = "Switch section"
         ) { tab ->
