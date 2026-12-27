@@ -18,7 +18,32 @@ Everything below already works, offline, on-device:
 | Engineering | single `NotesModel` store persisted in DataStore, 3 unit-test suites, GitHub Actions builds and publishes a signed APK per tag |
 
 What is *not* there yet — no images/attachments, no tags, no widget, no tablet
-layout, no tags, no Play-ready signing, no encryption of the stored file.
+layout, no Play-ready signing, no encryption of the stored file.
+
+## Planned releases
+
+| Version | What ships |
+| --- | --- |
+| **v1.4.0** ✅ | Khmer localisation (178 strings, Koh Santepheap bundled) + a light spacing/radius/button refresh. Shipped. |
+| v1.5.0 | Images and attachments |
+| v1.6.0 | `#tags` |
+| v1.7.0 | Home-screen widget |
+| v1.8.0 | Markdown export and import |
+| v1.9.0 | Tablet layout |
+| **v2.0.0** | **Material You — and every visual change that was parked for it** |
+
+### Decision log — the look
+
+- v1.4.0 kept the cream/paper identity. The three reference styles offered
+  (playful flat, neo-brutalist, soft gradient) were rejected: no outlines, no
+  hard shadows, no gradients, no frosted cards. What shipped was spacing,
+  radius and button padding only, plus Khmer type metrics.
+- **The rest of the visual refresh is deliberately parked until v2.0.0**, which
+  is where Material You (wallpaper-derived palette, dynamic colour, the newer
+  Material 3 component shapes) arrives. Doing a visible refresh before that
+  would mean redesigning the same screens twice.
+- A scale comparison of v1.3.1 vs v1.4.0 lives in `ui-refresh-lab/` if the
+  question "what actually changed?" comes back.
 
 ---
 
