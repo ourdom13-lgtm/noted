@@ -1,6 +1,6 @@
 # Roadmap
 
-Current release: **v1.3.1** (the app is now called Notepad) (`com.noted.app`, minSdk 24, targetSdk 36). See
+Current release: **v1.4.0** (Khmer + a light layout refresh) (`com.noted.app`, minSdk 24, targetSdk 36). See
 [CHANGELOG.md](CHANGELOG.md) for what shipped and when.
 
 ## Where the app stands today
@@ -18,7 +18,7 @@ Everything below already works, offline, on-device:
 | Engineering | single `NotesModel` store persisted in DataStore, 3 unit-test suites, GitHub Actions builds and publishes a signed APK per tag |
 
 What is *not* there yet — no images/attachments, no tags, no widget, no tablet
-layout, no localisation, no Play-ready signing, no encryption of the stored file.
+layout, no tags, no Play-ready signing, no encryption of the stored file.
 
 ---
 

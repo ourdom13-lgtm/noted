@@ -33,10 +33,17 @@ val Sans = FontFamily(
  * room between lines than Latin and none of the negative tracking the Latin
  * headlines use. Both are handled here, in one place.
  */
+val KhmerSans = FontFamily(
+    Font(R.font.khmer_regular, FontWeight.Normal),
+    Font(R.font.khmer_semibold, FontWeight.SemiBold),
+    Font(R.font.khmer_bold, FontWeight.Bold),
+    Font(R.font.khmer_black, FontWeight.Black)
+)
+
 private fun face(size: Int, line: Int, weight: FontWeight, spacing: Float = 0f): TextStyle {
     val khmer = Lang.khmer()
     return TextStyle(
-        fontFamily = Sans,
+        fontFamily = if (khmer) KhmerSans else Sans,
         fontSize = size.sp,
         lineHeight = (if (khmer) (line * 1.26f).toInt() else line).sp,
         fontWeight = weight,

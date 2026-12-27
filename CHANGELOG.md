@@ -2,6 +2,39 @@
 
 All notable changes to Noted. Versions follow the GitHub release tags.
 
+## v1.4.0 — Khmer, and a quieter layout
+
+### Added
+- **Khmer (ខ្មែរ).** The whole app now speaks Khmer: the notes shelf, folders,
+  trash, every sheet, the editor toolbar, settings, and the app-lock screens.
+  Choose it in **Settings → Language** — or leave it on *Use device language* and
+  the app follows the phone, so a phone set to Khmer opens in Khmer with nothing
+  to configure.
+- Khmer gets its own line height and letter spacing. Khmer stacks vowels and
+  sub-consonants below the main letter, so Latin line heights would have let the
+  lines collide; the type scale now widens only for Khmer.
+- The language is saved with your other settings, so it survives a restart, an
+  app update and a backup/restore.
+
+### Changed — a light refresh, same cream notebook
+- **Spacing breathes more.** Page margins go from 16/20/28 dp to 18/22/30 dp,
+  and buttons get 2 dp more padding, so the same layout feels less cramped on a
+  small phone and less stingy on a tablet.
+- **Corners are softer:** cards 18 → 20 dp, sheets 22 → 24 dp, dialogs 28 → 30 dp.
+- The palette, the ten paper tints, the stickers, the yellow accent and DM Sans
+  are all untouched. Nothing gained an outline, a hard shadow or a gradient.
+
+### Notes
+- `tr("…")` wraps every user-facing string and the Khmer wording sits beside the
+  English in one file (`data/Lang.kt`) — 178 strings, no lookup misses: a missing
+  translation falls back to English rather than showing a blank or a key name.
+- Dates, times and numbers stay in Western digits and English month names, which
+  reads more reliably in small text on Android 7 than Khmer numerals do.
+- **Noto Sans Khmer is bundled** (4 weights, +412 KB), so Khmer looks the same on
+  an Android 7 phone as on a new one instead of depending on the device's own
+  Khmer font. Licence: SIL Open Font License 1.1, see
+  `licenses/NotoSansKhmer-OFL.txt`.
+
 ## v1.3.1 — the app is now called Notepad
 
 ### Changed
