@@ -93,6 +93,7 @@ import com.noted.app.ui.components.ViewOptionsSheet
 import com.noted.app.ui.components.pageMargin
 import com.noted.app.data.DueFilter
 import com.noted.app.data.matchesDue
+import com.noted.app.ui.theme.FAB_FLOAT
 import com.noted.app.ui.theme.folderTints
 import com.noted.app.viewmodel.NotesModel
 import kotlinx.coroutines.delay

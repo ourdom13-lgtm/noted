@@ -7,8 +7,8 @@ import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.RoundRect
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.runtime.Composable
@@ -37,22 +37,13 @@ val LocalNoteMotion = compositionLocalOf<NoteMotion?> { null }
  * is fast.
  */
 @Composable
-fun Modifier.noteSharedBounds(
-    key: String?,
-    /**
-     * RemeasureToBounds reveals the destination's own layout inside growing
-     * bounds — the page is *uncovered* out of the button. ScaleToBounds scales a
-     * snapshot of it, which is cheaper and fine when both ends are pages.
-     */
-    resize: SharedTransitionScope.ResizeMode = SharedTransitionScope.ResizeMode.ScaleToBounds
-): Modifier {
+fun Modifier.noteSharedBounds(key: String?): Modifier {
     if (key == null) return this
     val motion = LocalNoteMotion.current ?: return this
     return with(motion.shared) {
         this@noteSharedBounds.sharedBounds(
             sharedContentState = rememberSharedContentState(key = key),
             animatedVisibilityScope = motion.animationScope,
-            resizeMode = resize,
             boundsTransform = { _, _ -> calmTravel() }
         )
     }

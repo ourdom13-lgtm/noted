@@ -334,6 +334,7 @@ fun EditorScreen(route: EditorRoute, book: Notebook, model: NotesModel, onFinish
             }
         }
     }
+    }
     if (showReminder) ReminderSheet(note = note, onDismiss = { showReminder = false }, onSet = { setDue(it) })
     pane?.let { active ->
         NoteMenu(note = note, book = book, model = model, initial = active, onChange = { editor.update(it) },
@@ -361,7 +362,6 @@ private fun WritingField(
             }
         }
     )
-    }
 }
 
 @Composable
