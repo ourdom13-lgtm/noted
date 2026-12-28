@@ -116,6 +116,9 @@ import com.noted.app.ui.theme.folderTints
 import com.noted.app.ui.theme.shade
 import com.noted.app.viewmodel.NotesModel
 import kotlinx.coroutines.launch
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.mutableFloatStateOf
+import com.noted.app.ui.components.collapseIntoButton
 
 @Composable
 fun EditorScreen(route: EditorRoute, book: Notebook, model: NotesModel, onFinish: () -> Unit) {
@@ -144,6 +147,8 @@ fun EditorScreen(route: EditorRoute, book: Notebook, model: NotesModel, onFinish
     // Where this page is growing from, captured once as it opens.
     val fromButton = remember(route.id) { if (route.creating) route.origin?.let { FabBounds[it] } else null }
     val reveal = remember { Animatable(if (fromButton == null || reduceMotion) 1f else 0f) }
+    // Page height in px, so pulling the paper down keeps its edge under the thumb.
+    var pageHeight by remember { mutableFloatStateOf(1f) }
     LaunchedEffect(fromButton) { if (fromButton != null && !reduceMotion) reveal.animateTo(1f, calmTravel()) }
     val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     var requestBody by remember { mutableStateOf(false) }
@@ -219,13 +224,26 @@ fun EditorScreen(route: EditorRoute, book: Notebook, model: NotesModel, onFinish
             // existing note grows out of its card instead.
             .revealFromButton(if (route.creating) fromButton else null, reveal)
             .noteSharedBounds(if (route.creating) null else noteKey(route.id))
+            .onSizeChanged { pageHeight = it.height.toFloat().coerceAtLeast(1f) }
             .background(paper)
     ) {
     Column(
         Modifier.fillMaxSize().graphicsLayer { alpha = contentAlpha }
             .statusBarsPadding().navigationBarsPadding().imePadding()
     ) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 7.dp)
+                // The header is the grabber: pull a new note down and it shrinks back
+                // into the + button it came from. Disabled for existing notes, which
+                // have no button to return to.
+                .collapseIntoButton(
+                    enabled = fromButton != null && !reduceMotion,
+                    reveal = reveal,
+                    heightPx = pageHeight,
+                    onCollapsed = { finish() }
+                ),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             IconButton(onClick = { finish() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("Back")) }
             Spacer(Modifier.weight(1f))
             IconButton(onClick = editor::undo, enabled = editor.canUndo) { Icon(Icons.AutoMirrored.Rounded.Undo, tr("Undo")) }

@@ -85,6 +85,8 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
 
     implementation("androidx.navigation:navigation-compose:2.9.7")
+    // Frame timing for the smoothness log (debug builds only at runtime).
+    implementation("androidx.metrics:metrics-performance:1.0.0")
 
     implementation("androidx.core:core-ktx:1.15.0")
 

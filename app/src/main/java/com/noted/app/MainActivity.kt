@@ -4,6 +4,8 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.navigation.NavBackStackEntry
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.runtime.CompositionLocalProvider
+import com.noted.app.perf.TrackSmoothness
+import com.noted.app.ui.components.EdgeBack
 import com.noted.app.ui.theme.LocalNoteMotion
 import com.noted.app.ui.theme.NoteMotion
 import androidx.compose.animation.core.RepeatMode
@@ -294,6 +296,7 @@ private fun NotebookApp(model: NotesModel, startNoteId: String?, onStartNoteShow
                 CompositionLocalProvider(
                     LocalNoteMotion provides NoteMotion(shared, this)
                 ) {
+                TrackSmoothness("home")
                 Dashboard(
                     book = checkNotNull(model.book),
                     model = model,
@@ -308,6 +311,8 @@ private fun NotebookApp(model: NotesModel, startNoteId: String?, onStartNoteShow
                 CompositionLocalProvider(
                     LocalNoteMotion provides NoteMotion(shared, this)
                 ) {
+                TrackSmoothness("folder")
+                EdgeBack(onBack = { nav.popBackStack() }) {
                 HomeScreen(
                     book = checkNotNull(model.book), model = model, shelf = Shelf.Folder, folderId = folderId,
                     onOpen = { nav.navigate(EditorRoute(it)) { launchSingleTop = true } },
@@ -316,16 +321,20 @@ private fun NotebookApp(model: NotesModel, startNoteId: String?, onStartNoteShow
                     modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()
                 )
                 }
+                }
             }
             composable<TrashRoute> {
                 CompositionLocalProvider(
                     LocalNoteMotion provides NoteMotion(shared, this)
                 ) {
+                TrackSmoothness("trash")
+                EdgeBack(onBack = { nav.popBackStack() }) {
                 HomeScreen(
                     book = checkNotNull(model.book), model = model, shelf = Shelf.Trash,
                     onBack = { nav.popBackStack() },
                     modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()
                 )
+                }
                 }
             }
             // A new note grows out of the + button: the page scales up from the
@@ -364,9 +373,15 @@ private fun NotebookApp(model: NotesModel, startNoteId: String?, onStartNoteShow
                 CompositionLocalProvider(
                     LocalNoteMotion provides NoteMotion(shared, this)
                 ) {
-                EditorScreen(entry.toRoute<EditorRoute>(), checkNotNull(model.book), model, onFinish = {
+                val route = entry.toRoute<EditorRoute>()
+                TrackSmoothness("editor")
+                // A new note is collapsed back into the + button by dragging it; an
+                // existing note came from a card, so it gets the edge-swipe back.
+                EdgeBack(enabled = !route.creating, onBack = { nav.popBackStack() }) {
+                EditorScreen(route, checkNotNull(model.book), model, onFinish = {
                     if (nav.currentBackStackEntry == entry) nav.popBackStack()
                 })
+                }
                 }
             }
         }

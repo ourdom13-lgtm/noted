@@ -167,3 +167,21 @@ All notable changes to Noted. Versions follow the GitHub release tags.
 - Recreated the 13 missing illustrations, logo, launcher icon and 8 DM Sans
   font files that the original source archive was missing.
 - GitHub Actions builds and publishes a signed APK for every `v*` tag.
+
+## 1.5.0-beta8
+
+**Gestures the finger owns, and frames that count themselves.**
+
+- **Edge-swipe back** on notes, folders and trash: a 24 dp strip from the left edge
+  drags the page with the finger, ticks once past the threshold (haptics), and hands
+  the release velocity to the spring either way. Dismisses on 32 % of the width or a
+  700 dp/s flick.
+- **Pull a new note back into the + button.** The header is the grabber: dragging
+  down runs the reveal backwards, 1:1 with the finger, so the paper shrinks toward
+  the button's measured rect and the writing fades out with it. Release past 32 % or
+  flick at 900 dp/s to put it back; release early and it springs back up from the
+  finger's velocity.
+- **Smoothness measurement.** `JankStats` tracks every frame in debug builds and logs
+  `screen / frames / janky % / p50 / p95 / worst` per 120 frames and on each screen
+  change. `adb logcat -s NotedJank`.
+
