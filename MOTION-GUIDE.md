@@ -85,11 +85,20 @@ naming rather than quietly obeying or quietly ignoring:
 
 ---
 
+## Done in beta8
+
+- **Velocity handoff.** `ui/components/Gestures.kt` — edge-swipe back and the
+  pull-down-into-the-button collapse both write position per event while the finger
+  is down and pass `initialVelocity` to the settling spring on release. Dismissal is
+  distance *or* flick (700 dp/s back, 900 dp/s down), and crossing the threshold
+  ticks the haptics once.
+- **Measurement.** `perf/Smoothness.kt` tracks every frame with `JankStats` in debug
+  builds and logs magnitude *and* percentile: `screen / frames / janky % / p50 / p95
+  / worst`. It is the only way to know whether any of the above actually works,
+  because a dropped frame is invisible in a screenshot and I have no device.
+
 ## Still not done (from the same sources)
 
-- **Velocity handoff.** A sheet or card you drag should keep the finger's speed on
-  release, and dismiss on velocity (~0.11 px/ms) as well as distance. Nothing in the
-  app does this yet; bottom sheets are still tap-only.
 - **Momentum projection.** Resting position should be projected from velocity, not
   snapped to the nearest boundary.
 - **Rubber-banding** at scroll and sheet limits instead of hard stops.
