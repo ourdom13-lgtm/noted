@@ -10,6 +10,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.graphicsLayer
 import com.noted.app.ui.theme.noteSharedBounds
 import com.noted.app.ui.theme.noteKey
+import com.noted.app.ui.theme.rememberEntranceFade
+import com.noted.app.ui.theme.rememberReduceMotion
 import com.noted.app.ui.theme.Calm
 import com.noted.app.ui.theme.pressScale
 import com.noted.app.ui.theme.rememberEntranceProgress
@@ -84,8 +86,12 @@ fun NoteCard(
     val shape = MaterialTheme.shapes.large
     val haptic = LocalHapticFeedback.current
     val interactions = remember { MutableInteractionSource() }
-    // 0..1: cards rise the last few dp and fade in, one after another.
+    // 0..1: cards rise the last few dp and fade in, one after another. With
+    // reduced motion the fade is kept and the movement is dropped — a hard cut is
+    // more disorienting than a fade.
+    val reduce = rememberReduceMotion()
     val arrived = rememberEntranceProgress(animate = entering, order = order)
+    val faded = rememberEntranceFade(animate = entering, order = order)
     val risePx = with(LocalDensity.current) { Calm.RISE_DP.dp.toPx() }
     Column(
         modifier
@@ -94,11 +100,13 @@ fun NoteCard(
             .graphicsLayer {
                 // Fade, rise and grow together: the references never move a card
                 // on one axis only.
-                alpha = arrived
-                translationY = (1f - arrived) * risePx
-                val scale = Calm.ENTER_SCALE + (1f - Calm.ENTER_SCALE) * arrived
-                scaleX = scale
-                scaleY = scale
+                alpha = if (reduce) faded else arrived
+                if (!reduce) {
+                    translationY = (1f - arrived) * risePx
+                    val scale = Calm.ENTER_SCALE + (1f - Calm.ENTER_SCALE) * arrived
+                    scaleX = scale
+                    scaleY = scale
+                }
             }
             .pressScale(interactions)
             .clip(shape).background(tint)

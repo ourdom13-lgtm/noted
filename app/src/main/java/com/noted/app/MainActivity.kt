@@ -232,7 +232,10 @@ class MainActivity : ComponentActivity() {
 )
 
 private val FabOrigin = TransformOrigin(.86f, .93f)
-private const val FAB_ORIGIN_SCALE = .18f
+// Never scale from zero: nothing in the world appears from nothing. 0.94 reads as
+// "it was there, tiny"; 0.18 read as a zoom and is why the corner-scale version felt
+// wrong. This is only the fallback for when no button rect was captured.
+private const val FAB_ORIGIN_SCALE = .94f
 
 private fun isCreating(entry: NavBackStackEntry): Boolean =
     runCatching { entry.toRoute<EditorRoute>().creating }.getOrDefault(false)
@@ -269,24 +272,21 @@ private fun NotebookApp(model: NotesModel, startNoteId: String?, onStartNoteShow
         NavHost(
             navController = nav,
             startDestination = DashboardRoute,
-            // A short slide from the edge plus a fade. The old third-of-screen
-            // slide read as a jump on large phones; an eighth reads as motion.
-            // Calm and weighty: a longer ease-out and a shorter travel than before.
-            // The old 230 ms / width-eighth slide read as a flick; this arrives.
+            // Springs, not tweens: a screen change the user can interrupt has to
+            // continue from where it is, and a tween restarts from zero. Exits run
+            // slightly faster than entrances, which is the published convention.
             enterTransition = {
                 slideInHorizontally(calmTravel()) { it / 7 } + fadeIn(calmFade()) +
                     scaleIn(initialScale = Calm.RECEDE_SCALE, animationSpec = calmTravel())
             },
             exitTransition = {
-                // The page being left recedes and dims instead of just fading, so
-                // arriving somewhere has depth.
-                fadeOut(tween(300)) + scaleOut(targetScale = Calm.RECEDE_SCALE, animationSpec = calmTravel())
+                fadeOut(calmFade()) + scaleOut(targetScale = Calm.RECEDE_SCALE, animationSpec = calmTravel())
             },
             popEnterTransition = {
                 fadeIn(calmFade()) + scaleIn(initialScale = Calm.RECEDE_SCALE, animationSpec = calmTravel())
             },
             popExitTransition = {
-                slideOutHorizontally(calmTravel()) { it / 7 } + fadeOut(tween(300)) +
+                slideOutHorizontally(calmTravel()) { it / 7 } + fadeOut(calmFade()) +
                     scaleOut(targetScale = Calm.RECEDE_SCALE, animationSpec = calmTravel())
             }
         ) {

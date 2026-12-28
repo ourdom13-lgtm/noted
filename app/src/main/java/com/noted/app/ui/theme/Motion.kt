@@ -2,8 +2,8 @@ package com.noted.app.ui.theme
 
 import android.provider.Settings
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.animateFloatAsState
@@ -14,8 +14,15 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.delay
@@ -23,65 +30,97 @@ import kotlinx.coroutines.delay
 /**
  * The app's motion, in one place.
  *
- * The feel is "calm and weighty": nothing overshoots, nothing snaps. Things
- * arrive, settle and stop, which reads as expensive rather than playful. Every
- * duration and spring in the UI comes from here, so retuning the whole app is a
- * change to this file instead of a hunt through the screens.
+ * The numbers below are not taste. They come from two places:
+ *
+ * - Material 3 motion physics: springs described by damping ratio and stiffness.
+ *   *Spatial* springs may overshoot (expressive 0.8, fast 0.6); *effects* springs
+ *   never do (always 1.0). That is the axis — space versus colour — not "travel
+ *   versus touch" as I first assumed.
+ * - The strongest ease-out curve used in production UI work
+ *   (`cubic-bezier(.23, 1, .32, 1)`), with durations kept low: product UI under
+ *   300 ms, with modals, drawers and sheets the documented exception at 200–500 ms.
+ *
+ * Three rules this file exists to enforce:
+ *
+ * 1. **Anything the user can interrupt is a spring, never a tween.** A tween
+ *    restarts from zero when retargeted; a spring continues from the current
+ *    value and velocity. Screen changes, the card and the button reveal are all
+ *    springs for this reason.
+ * 2. **Never scale from zero.** Nothing in the world appears from nothing; the
+ *    floor is 0.9–0.97. An earlier build of this app scaled the editor up from
+ *    0.18 and it read exactly as wrong as that rule predicts.
+ * 3. **Reduced motion means fewer and gentler, not none.** Movement is dropped;
+ *    fades are kept, because a hard cut is more disorienting than a fade.
  */
 object Calm {
-    /** Cards rise and fade in one after another on first show, not on every scroll. */
-    const val STAGGER_MS = 45
-    const val STAGGER_MAX = 6
+    /**
+     * Stagger. Product UI wants 30–80 ms between items with the whole group under
+     * ~300 ms, and only the first handful — never let item 20 wait 20 × the delay.
+     * High-frequency lists should barely stagger at all.
+     */
+    const val STAGGER_MS = 30
+    const val STAGGER_MAX = 4
 
-    /** How far a surface dips under a finger. */
-    const val PRESS_SCALE = 0.955f
+    /**
+     * Press dip. The published recommendation for press feedback is a subtle
+     * 0.95–0.98 over 100–160 ms with an ease-out. This is feedback, not travel,
+     * so it is allowed to be this short.
+     */
+    const val PRESS_SCALE = 0.97f
+    const val PRESS_MS = 160
 
-    /** How far an entering card travels, in dp. How much it scales up from. */
-    const val RISE_DP = 22f
-    const val ENTER_SCALE = 0.94f
+    /** How far an entering card travels, and how small it starts. */
+    const val RISE_DP = 16f
+    const val ENTER_SCALE = 0.96f
 
-    /** How far the page behind a transition recedes. */
-    const val RECEDE_SCALE = 0.955f
+    /** How far the page behind a transition recedes. Subtle: a big drop is heavy-handed. */
+    const val RECEDE_SCALE = 0.98f
 }
 
 /**
- * Input feedback: a tick, a PIN dot, a chip. This is the one place that is
- * allowed to overshoot — the thing you touched should feel like it reacted to
- * you, not like it glided. Navigation stays on [calmSpring]; nothing that moves
- * the user's eye across the screen bounces.
+ * Strong ease-out for entrances and one-shot decoration. Not used for anything
+ * that can be interrupted — a curve cannot carry velocity through a retarget.
  */
-fun <T> bouncy(): SpringSpec<T> = spring(dampingRatio = 0.58f, stiffness = 520f)
-
-/** Settling: cards, sheets, buttons. Damping 1 means no overshoot at all. */
-fun <T> calmSpring(): SpringSpec<T> = spring(dampingRatio = 1f, stiffness = 260f)
-
-/** Travel: screen changes and anything that crosses the screen. Heavier, slower. */
-fun <T> calmSlow(): SpringSpec<T> = spring(dampingRatio = 1f, stiffness = 120f)
+val ExpoOut = CubicBezierEasing(.23f, 1f, .32f, 1f)
 
 /**
- * Expo-out, measured rather than guessed. In the reference clip the centre card
- * goes from half size to full size in 770 ms, and 62 % of that distance is
- * covered in the first 200 ms: a violent start with a long visible settle. That
- * tail is what reads as weight; a 320 ms tween of the same distance reads as a
- * flick, because there is no time left for the settle to be seen.
+ * Screen travel, and anything else that can be grabbed halfway.
+ *
+ * Damping 0.9 / stiffness 700 is Material 3's *standard default-spatial* spring:
+ * a settle around 324 ms, no visible bounce, and — the point — it retargets from
+ * wherever it currently is instead of restarting.
  */
-val ExpoOut = CubicBezierEasing(.16f, 1f, .3f, 1f)
+fun <T> calmTravel(): SpringSpec<T> = spring(dampingRatio = .9f, stiffness = 700f)
 
-/** Heavy travel: the measured curve, for things that move across the screen. */
-fun <T> calmTravel(): TweenSpec<T> = tween(durationMillis = 620, easing = ExpoOut)
+/** Settling for surfaces: cards, sheets, buttons. Critically damped, no overshoot. */
+fun <T> calmSpring(): SpringSpec<T> = spring(dampingRatio = 1f, stiffness = 380f)
 
-/** A crossfade with no travel. */
+/** Heavier travel. Material 3 standard slow-spatial, for large full-screen moves. */
+fun <T> calmSlow(): SpringSpec<T> = spring(dampingRatio = .9f, stiffness = 300f)
+
+/** A crossfade. Effects springs never overshoot, and neither does this. */
 fun <T> calmFade(delayMillis: Int = 0): TweenSpec<T> =
-    tween(durationMillis = 240, delayMillis = delayMillis, easing = LinearOutSlowInEasing)
+    tween(durationMillis = 200, delayMillis = delayMillis, easing = ExpoOut)
 
-/** Entrances that come up from below: fast out of the gate, long glide to a stop. */
+/** An entrance: under 300 ms, strong ease-out. */
 fun <T> calmRise(delayMillis: Int = 0): TweenSpec<T> =
-    tween(durationMillis = 520, delayMillis = delayMillis, easing = ExpoOut)
+    tween(durationMillis = 260, delayMillis = delayMillis, easing = ExpoOut)
+
+/**
+ * Input feedback that is allowed to overshoot: a tick drawing itself, a PIN dot
+ * popping. Material 3's expressive fast-spatial (0.6 / 800). Reserved for
+ * moments that should feel playful — never for moving the user's eye.
+ */
+fun <T> bouncy(): SpringSpec<T> = spring(dampingRatio = .6f, stiffness = 800f)
+
+/** What reduced motion keeps: a short fade, with all movement removed. */
+fun <T> reducedFade(): TweenSpec<T> = tween(durationMillis = 150, easing = ExpoOut)
 
 /**
  * True when Android is set to "Remove animations" (animator duration scale 0).
- * Motion is decoration; for some people it is nausea, so every entrance and
- * press response checks this and simply arrives.
+ * Motion is decoration; for some people it is nausea. But "reduced" means fewer
+ * and gentler animations, not none: every call site keeps its fade and drops its
+ * movement.
  */
 @Composable
 fun rememberReduceMotion(): Boolean {
@@ -92,8 +131,11 @@ fun rememberReduceMotion(): Boolean {
 }
 
 /**
- * Dips a surface under the finger. The ripple alone reads as dead next to a real
- * press; a 1.8 % scale with a calm spring reads as the surface being pushed.
+ * Dips a surface under the finger.
+ *
+ * 0.97 over 160 ms with an ease-out is the documented press response. The ripple
+ * alone reads as dead next to a real press; this reads as the surface being
+ * pushed.
  */
 @Composable
 fun Modifier.pressScale(
@@ -105,7 +147,7 @@ fun Modifier.pressScale(
     val held by source.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (held && enabled && !reduceMotion) pressed else 1f,
-        animationSpec = calmSpring(),
+        animationSpec = tween(durationMillis = Calm.PRESS_MS, easing = ExpoOut),
         label = "press"
     )
     return if (reduceMotion) this else graphicsLayer { scaleX = scale; scaleY = scale }
@@ -113,8 +155,8 @@ fun Modifier.pressScale(
 
 /**
  * The staggered entrance used by the note grid: each card waits its turn, then
- * rises a little and fades in. `order` is capped so a long shelf never feels
- * like it is loading in slow motion. Returns 0..1 — 1 means fully arrived.
+ * rises a little and fades in. `order` is capped so a long shelf never feels like
+ * it is loading in slow motion. Returns 0..1 — 1 means fully arrived.
  */
 @Composable
 fun rememberEntranceProgress(animate: Boolean, order: Int): Float {
@@ -127,4 +169,94 @@ fun rememberEntranceProgress(animate: Boolean, order: Int): Float {
         }
     }
     return progress.value
+}
+
+/**
+ * The fade half of that entrance, kept even when movement is switched off: with
+ * reduced motion the cards still fade in, they just do not travel or grow.
+ */
+@Composable
+fun rememberEntranceFade(animate: Boolean, order: Int): Float {
+    val reduce = rememberReduceMotion()
+    val alpha = remember { Animatable(if (animate) 0f else 1f) }
+    LaunchedEffect(animate) {
+        if (animate) {
+            if (reduce) delay((order.coerceIn(0, Calm.STAGGER_MAX) * Calm.STAGGER_MS).toLong())
+            alpha.animateTo(1f, if (reduce) reducedFade() else calmRise())
+        }
+    }
+    return alpha.value
+}
+
+// ---------------------------------------------------------------------------
+// Shared elements and the container reveal
+// ---------------------------------------------------------------------------
+
+/**
+ * Carries the shared-element scopes down to the places that need them without
+ * threading two extra parameters through every screen.
+ */
+class NoteMotion(
+    val shared: androidx.compose.animation.SharedTransitionScope,
+    val animationScope: androidx.compose.animation.AnimatedContentScope
+)
+
+val LocalNoteMotion = androidx.compose.runtime.compositionLocalOf<NoteMotion?> { null }
+
+/**
+ * The card → editor transition. Both sides claim the same key, so the note the
+ * user tapped grows into the page instead of a whole screen sliding over it.
+ */
+@Composable
+fun Modifier.noteSharedBounds(key: String?): Modifier {
+    if (key == null) return this
+    val motion = LocalNoteMotion.current ?: return this
+    return with(motion.shared) {
+        this@noteSharedBounds.sharedBounds(
+            sharedContentState = rememberSharedContentState(key = key),
+            animatedVisibilityScope = motion.animationScope,
+            boundsTransform = { _, _ -> calmTravel() }
+        )
+    }
+}
+
+/** The shared-element key for a note: same string on the card and in the editor. */
+fun noteKey(id: String): String = "note:$id"
+
+/**
+ * The two + buttons. They are on screen at the same time, so they cannot share a
+ * key: the editor is told which one was tapped and claims only that one.
+ */
+const val FAB_FLOAT = "fab:float"
+const val FAB_DOCK = "fab:dock"
+
+/**
+ * The rect of each + button, in root coordinates, kept up to date as the layout
+ * moves. The new-note page is revealed out of exactly this rectangle — measured,
+ * not guessed, so it holds on any screen size and any dock height.
+ */
+val FabBounds = mutableStateMapOf<String, Rect>()
+
+/**
+ * Grows a screen out of a rectangle: at progress 0 only the button's own rect is
+ * visible, at 1 the whole page is. The page's layout is never scaled — it is
+ * uncovered, which is the difference between "the page zoomed up" and "the page
+ * came out of the button".
+ */
+@Composable
+fun Modifier.revealFromButton(from: Rect?, progress: Animatable<Float, AnimationVector1D>): Modifier {
+    if (from == null) return this
+    return drawWithContent {
+        val p = progress.value.coerceIn(0f, 1f)
+        val left = from.left + (0f - from.left) * p
+        val top = from.top + (0f - from.top) * p
+        val right = from.right + (size.width - from.right) * p
+        val bottom = from.bottom + (size.height - from.bottom) * p
+        // The button is a circle; the page is a sheet. Morph between them.
+        val radius = (from.height / 2f) * (1f - p)
+        val path = Path().apply {
+            addRoundRect(RoundRect(Rect(left, top, right, bottom), CornerRadius(radius, radius)))
+        }
+        clipPath(path) { this@drawWithContent.drawContent() }
+    }
 }

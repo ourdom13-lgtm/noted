@@ -8,6 +8,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import com.noted.app.ui.theme.noteSharedBounds
 import androidx.compose.animation.core.Animatable
+import com.noted.app.ui.theme.reducedFade
 import com.noted.app.ui.theme.FabBounds
 import com.noted.app.ui.theme.revealFromButton
 import com.noted.app.ui.theme.calmTravel
@@ -202,7 +203,15 @@ fun EditorScreen(route: EditorRoute, book: Notebook, model: NotesModel, onFinish
     // the fade the reveal is wrong: clipping exposes the page's own coordinates, so
     // the window would sweep over blank paper and the title would snap in when the
     // window finally reached it.
-    val contentAlpha = if (fromButton == null) 1f else ((reveal.value - .18f) / .82f).coerceIn(0f, 1f)
+    // With reduced motion the paper appears instantly (no movement) but the writing
+    // still fades in: a hard cut is more disorienting than a fade.
+    val reduceAlpha = remember { Animatable(if (reduceMotion && fromButton != null) 0f else 1f) }
+    LaunchedEffect(reduceMotion) { if (reduceMotion) reduceAlpha.animateTo(1f, reducedFade()) }
+    val contentAlpha = when {
+        fromButton == null -> 1f
+        reduceMotion -> reduceAlpha.value
+        else -> ((reveal.value - .18f) / .82f).coerceIn(0f, 1f)
+    }
     Box(
         Modifier.fillMaxSize()
             // A new note is uncovered out of the + button that was tapped: the page
