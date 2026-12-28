@@ -237,6 +237,20 @@ fun StickerArt(sticker: Sticker, modifier: Modifier = Modifier, description: Str
         Sticker.Camp -> R.drawable.art_camp
         Sticker.Beach -> R.drawable.art_beach
         Sticker.Canal -> R.drawable.art_canal
+        Sticker.Sun -> R.drawable.art_sun
+        Sticker.Moon -> R.drawable.art_moon
+        Sticker.Leaf -> R.drawable.art_leaf
+        Sticker.Mushroom -> R.drawable.art_mushroom
+        Sticker.Gift -> R.drawable.art_gift
+        Sticker.Rainbow -> R.drawable.art_rainbow
+        Sticker.Angkor -> R.drawable.art_angkor
+        Sticker.Apsara -> R.drawable.art_apsara
+        Sticker.Krama -> R.drawable.art_krama
+        Sticker.Lotus -> R.drawable.art_lotus
+        Sticker.Elephant -> R.drawable.art_elephant
+        Sticker.Palm -> R.drawable.art_palm
+        Sticker.Naga -> R.drawable.art_naga
+        Sticker.Pagoda -> R.drawable.art_pagoda
     }
     Image(painterResource(resource), description, modifier, contentScale = ContentScale.Fit)
 }

@@ -13,10 +13,25 @@ fun newId(): String = UUID.randomUUID().toString()
 enum class Paper { Butter, Mint, Rose, Lavender, Sky, Peach, Lime, Sand, Cloud, White }
 
 @Serializable
-enum class Sticker(val label: String, val wide: Boolean = false) {
+enum class Sticker(val label: String, val wide: Boolean = false, val khmer: Boolean = false) {
     Japan("Mount Fuji", true), Idea("Light bulb"), Books("Books"), Coffee("Coffee"),
     Daisy("Smiling daisy"), Camera("Camera"), Cake("Cake"), Cat("Cat"), Music("Headphones"),
-    Plant("Houseplant"), Camp("Camping", true), Beach("Island", true), Canal("Canal houses", true)
+    Plant("Houseplant"), Camp("Camping", true), Beach("Island", true), Canal("Canal houses", true),
+
+    // A second batch of everyday things.
+    Sun("Sun"), Moon("Moon"), Leaf("Leaf"), Mushroom("Mushroom"), Gift("Gift"),
+    Rainbow("Rainbow", true),
+
+    // Khmer motifs: the architecture, the dance, the cloth, the landscape, the myth.
+    Angkor("Angkor Wat", true, true), Apsara("Apsara dancer", false, true),
+    Krama("Krama scarf", true, true), Lotus("Lotus", false, true),
+    Elephant("Elephant", false, true), Palm("Sugar palm", false, true),
+    Naga("Naga", false, true), Pagoda("Pagoda", false, true);
+
+    companion object {
+        val everyday: List<Sticker> get() = entries.filter { !it.khmer }
+        val khmer: List<Sticker> get() = entries.filter { it.khmer }
+    }
 }
 
 @Serializable

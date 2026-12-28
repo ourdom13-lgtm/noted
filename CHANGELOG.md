@@ -1,3 +1,25 @@
+## 1.5.0
+
+**The official release: calm motion, gestures the finger owns, and a Khmer sticker set.**
+
+Motion (see `MOTION-GUIDE.md` for the rules and where they came from):
+- Screen travel, cards and the `+` reveal are springs, not tweens, so a transition
+  can be reversed mid-flight and continues from where it is.
+- Tokens rebuilt on published values: travel ≈290 ms spring, entrance 260 ms from
+  0.96, stagger 30 ms × 4, press 0.97 over 160 ms.
+- Reduced motion drops movement and keeps fades instead of cutting.
+- Edge-swipe back; drag a new note down and it collapses back into the `+` button,
+  1:1 with the finger and velocity-handed to the spring on release.
+- `JankStats` frame log in debug builds (`adb logcat -s NotedJank`).
+
+Stickers — fourteen new, all hand-authored vector art in the existing flat style
+(no outlines, no gradients, no shadows):
+- *Everyday*: Sun, Moon, Leaf, Mushroom, Gift, Rainbow.
+- *Khmer*: Angkor Wat, Apsara dancer, Krama scarf, Lotus, Elephant, Sugar palm, Naga,
+  Pagoda.
+- The picker is now grouped into Everyday and Khmer and scrolls inside a fixed
+  height. All fourteen labels are translated into Khmer.
+
 # Changelog
 
 All notable changes to Noted. Versions follow the GitHub release tags.

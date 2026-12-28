@@ -70,6 +70,9 @@ import com.noted.app.ui.theme.folderTints
 import com.noted.app.ui.theme.shade
 import com.noted.app.ui.theme.swatch
 import com.noted.app.viewmodel.NotesModel
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 
 enum class NotePane { Actions, Folder, Color, Sticker }
 
@@ -150,18 +153,29 @@ fun NoteMenu(
             }
             NotePane.Sticker -> {
                 SheetTitle(tr("Stickers"), onDismiss, back)
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Sticker.entries.chunked(4).forEach { row ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            row.forEach { sticker ->
-                                val shape = RoundedCornerShape(17.dp)
-                                Box(Modifier.weight(1f).aspectRatio(1f).clip(shape).background(MaterialTheme.colorScheme.surfaceContainer)
-                                    .then(if (sticker == note.sticker) Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, shape) else Modifier)
-                                    .clickable(role = Role.Button) { apply(note.copy(sticker = sticker)) }.padding(10.dp)) {
-                                    StickerArt(sticker, Modifier.fillMaxSize(), sticker.label)
+                // Twenty-seven stickers is more than a sheet holds: two groups, and
+                // the grid scrolls inside a fixed height so the sheet itself never
+                // grows past the screen.
+                Column(
+                    Modifier.heightIn(max = 396.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    listOf(tr("Everyday") to Sticker.everyday, tr("Khmer") to Sticker.khmer).forEach { (title, group) ->
+                        Text(title, style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 2.dp))
+                        group.chunked(4).forEach { row ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                row.forEach { sticker ->
+                                    val shape = RoundedCornerShape(17.dp)
+                                    Box(Modifier.weight(1f).aspectRatio(1f).clip(shape).background(MaterialTheme.colorScheme.surfaceContainer)
+                                        .then(if (sticker == note.sticker) Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, shape) else Modifier)
+                                        .clickable(role = Role.Button) { apply(note.copy(sticker = sticker)) }.padding(10.dp)) {
+                                        StickerArt(sticker, Modifier.fillMaxSize(), sticker.label)
+                                    }
                                 }
+                                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
                             }
-                            repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
                 }
