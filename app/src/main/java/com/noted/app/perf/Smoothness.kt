@@ -9,7 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalView
 import androidx.metrics.performance.JankStats
-import androidx.metrics.performance.PerformanceMetricsState
 
 /**
  * Frame timing, so "is it smooth?" is a number instead of an argument.
@@ -49,10 +48,7 @@ object Smoothness {
             count++
             if (frame.isJank) janky++
             if (count % REPORT_EVERY == 0) report()
-        }.also {
-            it.isTrackingEnabled = true
-            it.setState(PerformanceMetricsState.Holder("screen", screen))
-        }
+        }.also { it.isTrackingEnabled = true }
     }
 
     /** Tag the frames from here on with the screen they happened on. */
@@ -61,7 +57,6 @@ object Smoothness {
         if (count > 0) report()
         screen = name
         count = 0; janky = 0
-        stats?.setState(PerformanceMetricsState.Holder("screen", name))
     }
 
     fun stop() {

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -149,7 +150,7 @@ private fun CollapsibleHeader(
     val collapse by rememberUpdatedState(onCollapsed)
     val flick = with(density) { Drag.COLLAPSE_FLICK_DP_S.dp.toPx() }
     val crossed = remember { mutableStateOf(false) }
-    return draggable(
+    return Modifier.draggable(
         orientation = Orientation.Vertical,
         state = rememberDraggableState { delta ->
             // 1:1 with the finger over the page height, so the paper's edge stays
