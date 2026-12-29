@@ -1,6 +1,6 @@
 # Roadmap
 
-Current release: **v2.1.0** (the visual refresh, on top of v2.0.0's share in, tags, wallpaper colours and widget) (`com.noted.app`, minSdk 24, targetSdk 36). See
+Current release: **v2.2.0** (five theme packs, on top of v2.1.0's visual refresh and v2.0.0's share in, tags, wallpaper colours and widget) (`com.noted.app`, minSdk 24, targetSdk 36). See
 [CHANGELOG.md](CHANGELOG.md) for what shipped and when.
 
 ## Where the app stands today
@@ -13,7 +13,7 @@ Everything below already works, offline, on-device:
 | Checklists | task items inside a note, tap to tick, progress previews on cards |
 | Organising | folders with colour tints, pin to top, favourites shelf, search across titles/bodies/tasks, `#tags` read out of the writing with a shelf that filters on top of search |
 | Safety | soft delete with trash + restore, permanent delete, undo/redo inside the editor, JSON backup export & restore via the system file picker, optional 4-digit PIN app lock |
-| Look & feel | light/dark/device theme, wallpaper colours on Android 12+, grid or list, sort by edited/created/title, DM Sans typography, custom launcher icon |
+| Look & feel | five theme packs (Cream, Dusk, Moss, Blush, Ink), light/dark/device, wallpaper colours on Android 12+, grid or list, sort by edited/created/title, DM Sans typography, custom launcher icon |
 | Sharing | share a note out as text with its files, and share *into* Notepad from any app's share sheet |
 | Home screen | a 4×2 widget: four notes, pinned first, plus a + that opens a new note |
 | Engineering | single `NotesModel` store persisted in DataStore, 3 unit-test suites, GitHub Actions builds and publishes a signed APK per tag |
@@ -30,8 +30,9 @@ import/export, no Play-ready signing, no encryption of the stored file (or of at
 | **v1.6.0** ✅ | Photos and files inside a note, zip backups that carry them. Shipped. |
 | **v2.0.0** ✅ | Wallpaper colours for the chrome, share-into-Notepad, `#tags`, a home-screen widget. Shipped. |
 | **v2.1.0** ✅ | The visual refresh v2.0.0 owed: rounder geometry, a size up in type, one spacing scale, paper-section Settings, hairline headers, plus the one-time what's-new sheet. Shipped. |
-| v2.2.0 | Tablet two-pane layout and camera capture |
-| v2.3.0 | Markdown export and import |
+| **v2.2.0** ✅ | Five theme packs — Cream, Dusk, Moss, Blush, Ink — each with a light and a dark side, chrome only. Shipped. |
+| v2.3.0 | Tablet two-pane layout and camera capture |
+| v2.4.0 | Markdown export and import |
 
 ### Decision log — the look
 

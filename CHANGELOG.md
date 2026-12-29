@@ -2,6 +2,26 @@
 
 All notable changes to Notepad. Versions follow the GitHub release tags.
 
+## v2.2.0 — five colour identities
+
+**Cream, Dusk, Moss, Blush and Ink. Same notes, five ways of standing behind them.**
+
+- **Theme packs.** Settings → Theme now offers five colour identities, each with a light
+  and a dark side. Dusk is a quiet violet, Moss is green and paper-like, Blush is warm rose,
+  Ink is a deep blue. Cream is still the default and still exactly what it was.
+- **The notes do not move.** A pack colours the chrome — buttons, chips, sheets, switches,
+  the search rail, the ink of the page. The ten paper colours, the stickers, the sun yellow
+  and the heart red are identical in all five, because a note you coloured on purpose is
+  yours, not the theme's.
+- **Wallpaper colours still work.** It sits above the packs: when it is on, it wins, and the
+  screen says so instead of quietly ignoring your choice of pack.
+- **Readable by construction, and tested.** A pack is four numbers — accent, light page,
+  dark page, ink — and everything else (containers, outlines, disabled states, the colour
+  that sits on top of the accent) is derived. The colour on a button is chosen by whichever
+  of ink and white measures the higher contrast, not by eye, and the test suite checks that
+  every pack clears contrast in both modes, that no two packs share an accent, and that
+  Cream is byte-for-byte unchanged.
+
 ## v2.1.0 — the refresh v2 owed you, and a note about what changed
 
 **Softer corners, bigger writing, settings that read like a stack of paper — and the
