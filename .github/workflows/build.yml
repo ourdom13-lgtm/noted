@@ -57,7 +57,6 @@ jobs:
           test -n "$APK"
           OUT="dist/noted-${{ steps.ver.outputs.name }}.apk"
           cp "$APK" "$OUT"
-          ( cd dist && sha256sum "noted-${{ steps.ver.outputs.name }}.apk" > SHA256SUMS.txt )
           ls -l dist
 
       - name: Upload build artifact
@@ -73,9 +72,7 @@ jobs:
         with:
           name: Notepad ${{ steps.ver.outputs.name }}
           generate_release_notes: true
-          files: |
-            dist/noted-${{ steps.ver.outputs.name }}.apk
-            dist/SHA256SUMS.txt
+          files: dist/noted-${{ steps.ver.outputs.name }}.apk
 
   tests:
     name: Unit tests
