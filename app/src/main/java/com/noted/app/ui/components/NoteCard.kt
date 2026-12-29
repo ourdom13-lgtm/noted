@@ -158,7 +158,7 @@ fun NoteCard(
                 }
                 if (note.tags.isNotEmpty()) {
                     Spacer(Modifier.height(9.dp))
-                    TagChips(note.tags, ink)
+                    TagChips(note.tags, ink = ink)
                 }
             } else {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
