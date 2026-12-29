@@ -107,7 +107,9 @@ data class Note(
         attachments.any { it.name.contains(query, true) }
 }
 
-private val TAG = Regex("(?<![\\p{L}\\p{N}_#])#([\\p{L}\\p{N}_]{1,40})")
+// \p{M} is not optional: a Khmer word is letters plus dependent vowels and coeng, which
+// are combining marks, so a class of letters and digits alone would cut #ខ្មែរ down to #ខ.
+private val TAG = Regex("(?<![\\p{L}\\p{N}\\p{M}_#])#([\\p{L}\\p{N}\\p{M}_]{1,40})")
 
 /** #FFF, #1A2B3C and friends are colours, not tags. */
 private fun looksLikeColour(tag: String): Boolean =
