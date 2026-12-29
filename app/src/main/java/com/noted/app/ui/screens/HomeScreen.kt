@@ -74,6 +74,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.noted.app.R
 import com.noted.app.data.Folder
+import com.noted.app.data.Lang
 import com.noted.app.data.Notebook
 import com.noted.app.data.Sticker
 import com.noted.app.data.dayStart
@@ -270,7 +271,6 @@ fun HomeScreen(
         tr("Empty trash"), { emptyTrash = false }) { emptyTrash = false; model.deletePermanently() }
 }
 
-@Composable
 /**
  * Tags, most used first. Same geometry as the folder chips so the two rows read as one
  * control, and tapping the active tag is how you get out of it.
@@ -307,6 +307,7 @@ private fun TagShelf(tags: List<Pair<String, Int>>, selected: String?, onSelect:
     }
 }
 
+@Composable
 private fun FilterChips(folders: List<Folder>, selectedId: String?, onSelect: (String?) -> Unit) {
     val margin = pageMargin()
     BoxWithConstraints(Modifier.fillMaxWidth()) {

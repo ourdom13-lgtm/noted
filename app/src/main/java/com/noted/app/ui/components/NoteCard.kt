@@ -256,6 +256,7 @@ private fun TagChips(tags: List<String>, max: Int = 4, ink: Color) {
     }
 }
 
+@Composable
 private fun FileCount(documents: List<com.noted.app.data.Attachment>, ink: Color) {
     val label = if (Lang.khmer()) "${documents.size} ឯកសារ" else if (documents.size == 1) "1 file" else "${documents.size} files"
     Row(verticalAlignment = Alignment.CenterVertically) {
