@@ -2,6 +2,34 @@
 
 All notable changes to Notepad. Versions follow the GitHub release tags.
 
+## v2.1.0 — the refresh v2 owed you, and a note about what changed
+
+**Softer corners, bigger writing, settings that read like a stack of paper — and the
+release finally says what it did, once.**
+
+- **The look.** Corners are two steps rounder across cards, sheets, chips and buttons, all
+  from one scale. Writing is a size larger: card titles are 22sp, note text 15sp with more
+  leading. Page margins and gaps now come from a single 4 / 8 / 12 / 16 / 24 / 32 scale
+  instead of one-off numbers, so screens drawn months apart line up.
+- **Sheets** are taller at the corners and roomier inside, with a short grabber in the
+  app's own ink instead of the stock grey bar.
+- **Settings** is a stack of paper sections with a quiet label above each, rather than rows
+  floating in one long block.
+- **One hairline** under every page header, drawn in the text ink at 7% so it darkens with
+  the theme instead of turning into a grey stripe on dark paper.
+- **What's new, once.** A release whose features all live behind a door — a share sheet in
+  other apps, a `#` in a note, a switch in Settings, a widget in the launcher — looks like
+  nothing happened. Opening 2.x on top of an older install now shows one sheet saying what
+  arrived, and marks itself read for good. A first install does not see it: there is no
+  "before" to compare against.
+- **The wallpaper row stops hiding.** Below Android 12 it is no longer absent — it says
+  which Android this phone has, because a row that simply isn't there cannot explain
+  itself. Settings also shows the running version, so "did the update install?" can be
+  answered inside the app.
+
+Still none of the banned moves: no gradients, no hard outlines, no hard shadows, no glass.
+Same DM Sans and Koh Santepheap, same ten paper colours, same stickers.
+
 ## v2.0.0 — it takes what you throw at it, and it looks like your phone
 
 **Share into Notepad from anywhere, tag a note with a #word, keep the notes you care about

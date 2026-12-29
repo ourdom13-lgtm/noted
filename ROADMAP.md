@@ -1,6 +1,6 @@
 # Roadmap
 
-Current release: **v2.0.0** (share in, tags, wallpaper colours, widget) (`com.noted.app`, minSdk 24, targetSdk 36). See
+Current release: **v2.1.0** (the visual refresh, on top of v2.0.0's share in, tags, wallpaper colours and widget) (`com.noted.app`, minSdk 24, targetSdk 36). See
 [CHANGELOG.md](CHANGELOG.md) for what shipped and when.
 
 ## Where the app stands today
@@ -28,9 +28,10 @@ import/export, no Play-ready signing, no encryption of the stored file (or of at
 | **v1.4.0** ✅ | Khmer localisation (178 strings, Koh Santepheap bundled) + a light spacing/radius/button refresh. Shipped. |
 | **v1.5.0** ✅ | Motion rebuilt on springs, gestures the finger owns, fourteen new stickers including a Khmer set. Shipped — stickers only; images moved out. |
 | **v1.6.0** ✅ | Photos and files inside a note, zip backups that carry them. Shipped. |
-| **v2.0.0** ✅ | Wallpaper colours for the chrome, the parked visual pass, share-into-Notepad, `#tags`, a home-screen widget. Shipped. |
-| v2.1.0 | Tablet two-pane layout and camera capture |
-| v2.2.0 | Markdown export and import |
+| **v2.0.0** ✅ | Wallpaper colours for the chrome, share-into-Notepad, `#tags`, a home-screen widget. Shipped. |
+| **v2.1.0** ✅ | The visual refresh v2.0.0 owed: rounder geometry, a size up in type, one spacing scale, paper-section Settings, hairline headers, plus the one-time what's-new sheet. Shipped. |
+| v2.2.0 | Tablet two-pane layout and camera capture |
+| v2.3.0 | Markdown export and import |
 
 ### Decision log — the look
 
@@ -38,10 +39,14 @@ import/export, no Play-ready signing, no encryption of the stored file (or of at
   (playful flat, neo-brutalist, soft gradient) were rejected: no outlines, no
   hard shadows, no gradients, no frosted cards. What shipped was spacing,
   radius and button padding only, plus Khmer type metrics.
-- **The rest of the visual refresh was parked until v2.0.0** and shipped in
-  v2.0.0: radii one step rounder, tags in the card's own ink, wallpaper colours
-  for the chrome only. The identity held — cream, paper colours, stickers, the
-  sun and the heart all unchanged.
+- **The rest of the visual refresh was parked until v2.0.0.** v2.0.0 itself only
+  nudged the radii; the real pass shipped in **v2.1.0** — rounder geometry, a size
+  up in type, one spacing scale, paper-section Settings, hairline headers. The
+  identity held: cream, paper colours, stickers, the sun and the heart unchanged.
+- **Three style directions were offered and rejected as the identity** — playful
+  flat, neo-brutalist, soft gradient (gradients are banned outright). Asked again
+  in v2.1.0 with all three drawn on the real palette, the answer was the cream
+  direction kept and rounded. Mockups: `style-lab/three-styles.png`.
 - A scale comparison of v1.3.1 vs v1.4.0 lives in `ui-refresh-lab/` if the
   question "what actually changed?" comes back.
 
