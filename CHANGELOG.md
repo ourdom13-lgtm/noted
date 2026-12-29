@@ -2,6 +2,29 @@
 
 All notable changes to Notepad. Versions follow the GitHub release tags.
 
+## v1.6.0 — photos and files inside a note
+
+**A note can hold pictures and documents, and a backup carries them out with it.**
+
+- **Attach anything.** The paperclip in the editor opens two doors: the phone's own photo
+  picker, or any file. Pick several at once. Photos show as squares you can tap to open;
+  everything else shows as a row with its name and size, and tapping it hands the file to
+  whichever app on the phone can open it.
+- **Nothing is re-encoded.** The bytes are copied into the app's private folder exactly as
+  the picker handed them over, so a photo keeps its quality and a PDF stays a PDF.
+- **The shelf shows them.** Cards carry a strip of up to three photos, with a count for
+  the rest, and a one-line file count when a note carries documents.
+- **Pinch to zoom.** Tapping a photo opens it full screen; drag to move, × or back to
+  leave.
+- **Backups include the files.** A backup is now a zip - the same `notebook.json` as
+  before plus an `attachments` folder - so restoring on a new phone restores the pictures
+  too. Old JSON backups still restore, and one made today still contains a plain JSON
+  notebook inside it.
+- **Sharing carries them.** Share a note and its photos and files go with the words, with
+  a read grant on exactly those files.
+- **The phone does not fill up.** A file is refused past 120 MB, and pictures whose note
+  has been deleted are removed from storage the next time the app opens.
+
 ## v1.5.0 — the official release
 
 **The official release: calm motion, gestures the finger owns, and a Khmer sticker set.**

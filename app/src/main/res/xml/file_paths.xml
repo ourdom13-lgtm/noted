@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Attachment files are app-private; this exposes nothing else and grants one reader
+     per intent rather than making the folder world-readable. -->
+<paths>
+    <files-path name="attachments" path="attachments/" />
+</paths>

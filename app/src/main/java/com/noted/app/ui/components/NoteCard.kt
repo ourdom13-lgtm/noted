@@ -34,6 +34,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.InsertDriveFile
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material3.Icon
@@ -144,12 +145,29 @@ fun NoteCard(
                     StickerArt(note.sticker, Modifier.fillMaxWidth().height(height))
                     if (note.tasks.isNotEmpty()) Spacer(Modifier.height(10.dp))
                 }
+                if (note.photos.isNotEmpty()) {
+                    Spacer(Modifier.height(if (note.body.isBlank() && note.sticker == null) 6.dp else 10.dp))
+                    PhotoStrip(note.photos, height = if (compact) 62.dp else 74.dp)
+                    if (note.tasks.isNotEmpty()) Spacer(Modifier.height(10.dp))
+                }
                 ChecklistPreview(note, bodyStyle, ink, active, query, onUpdate)
+                if (note.documents.isNotEmpty()) {
+                    Spacer(Modifier.height(7.dp))
+                    FileCount(note.documents, ink)
+                }
             } else {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         BodyPreview(note, bodyStyle, ink, 3, query)
                         ChecklistPreview(note, bodyStyle, ink, active, query, onUpdate)
+                        if (note.photos.isNotEmpty()) {
+                            Spacer(Modifier.height(8.dp))
+                            PhotoStrip(note.photos, height = 68.dp)
+                        }
+                        if (note.documents.isNotEmpty()) {
+                            Spacer(Modifier.height(6.dp))
+                            FileCount(note.documents, ink)
+                        }
                     }
                     if (note.sticker != null) {
                         Spacer(Modifier.width(12.dp))
@@ -202,6 +220,17 @@ private fun ChecklistPreview(note: Note, style: TextStyle, ink: Color, active: B
     }
     if (note.tasks.size > 5) Text(if (Lang.khmer()) "+${note.tasks.size - 5} ទៀត" else "+${note.tasks.size - 5} more", style = MaterialTheme.typography.bodySmall,
         color = ink.copy(alpha = .7f), modifier = Modifier.padding(top = 5.dp))
+}
+
+@Composable
+private fun FileCount(documents: List<com.noted.app.data.Attachment>, ink: Color) {
+    val label = if (Lang.khmer()) "${documents.size} ឯកសារ" else if (documents.size == 1) "1 file" else "${documents.size} files"
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Rounded.InsertDriveFile, null, Modifier.size(13.dp), tint = ink.copy(alpha = .66f))
+        Spacer(Modifier.width(4.dp))
+        Text(label, style = MaterialTheme.typography.labelMedium, color = ink.copy(alpha = .7f),
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
 }
 
 @Composable

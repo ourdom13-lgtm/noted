@@ -2,9 +2,11 @@ package com.noted.app.ui.screens
 
 import com.noted.app.data.tr
 import android.Manifest
+import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import com.noted.app.ui.theme.noteSharedBounds
 import androidx.compose.animation.core.Animatable
@@ -51,6 +53,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Redo
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.outlined.Alarm
+import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.outlined.CheckBox
 import androidx.compose.material.icons.outlined.EmojiEmotions
@@ -99,11 +102,17 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.noted.app.EditorRoute
+import com.noted.app.data.Attachment
+import com.noted.app.data.Attachments
 import com.noted.app.data.Note
 import com.noted.app.data.Notebook
 import com.noted.app.data.Task
 import com.noted.app.data.dueLabel
+import com.noted.app.ui.components.AddAttachmentSheet
+import com.noted.app.ui.components.AttachmentSection
 import com.noted.app.ui.components.MoreDots
+import com.noted.app.ui.components.PhotoViewer
+import com.noted.app.ui.components.openAttachment
 import com.noted.app.ui.components.NoteMenu
 import com.noted.app.ui.components.NotePane
 import com.noted.app.ui.components.PillButton
@@ -115,7 +124,9 @@ import com.noted.app.ui.theme.Heart
 import com.noted.app.ui.theme.folderTints
 import com.noted.app.ui.theme.shade
 import com.noted.app.viewmodel.NotesModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.runtime.mutableFloatStateOf
 import com.noted.app.ui.components.collapseIntoButton
@@ -143,6 +154,8 @@ fun EditorScreen(route: EditorRoute, book: Notebook, model: NotesModel, onFinish
     var focusTask by remember { mutableStateOf<String?>(null) }
     var formatting by rememberSaveable { mutableStateOf(false) }
     var showReminder by rememberSaveable { mutableStateOf(false) }
+    var attachSheet by rememberSaveable { mutableStateOf(false) }
+    var viewing by remember { mutableStateOf<Attachment?>(null) }
     val reduceMotion = rememberReduceMotion()
     // Where this page is growing from, captured once as it opens.
     val fromButton = remember(route.id) { if (route.creating) route.origin?.let { FabBounds[it] } else null }
@@ -152,6 +165,28 @@ fun EditorScreen(route: EditorRoute, book: Notebook, model: NotesModel, onFinish
     LaunchedEffect(fromButton) { if (fromButton != null && !reduceMotion) reveal.animateTo(1f, calmTravel()) }
     val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     var requestBody by remember { mutableStateOf(false) }
+    // A picked photo or file is copied into the app's own folder right away. Nothing
+    // later depends on the picker's permission surviving, and nothing is re-encoded.
+    fun attach(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        scope.launch {
+            val added = withContext(Dispatchers.IO) { uris.mapNotNull { Attachments.copyIn(context, it) } }
+            if (added.isEmpty()) {
+                model.notifyUser(tr("Couldn’t add that file"))
+                return@launch
+            }
+            val current = editor.note
+            editor.update(current.copy(attachments = current.attachments + added))
+            model.notifyUser(if (added.size == 1) tr("Attachment added") else "${added.size} " + tr("attachments added"))
+        }
+    }
+    fun detach(attachment: Attachment) {
+        editor.update(editor.note.copy(attachments = editor.note.attachments.filterNot { it.id == attachment.id }))
+        scope.launch { withContext(Dispatchers.IO) { Attachments.delete(context, attachment) } }
+        model.notifyUser(tr("Attachment removed"))
+    }
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(12)) { attach(it) }
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { attach(it) }
     fun startWriting() {
         scope.launch {
             if (list.firstVisibleItemIndex > 0) list.scrollToItem(0)
@@ -280,6 +315,9 @@ fun EditorScreen(route: EditorRoute, book: Notebook, model: NotesModel, onFinish
                         Icon(if (note.pinned) Icons.Rounded.PushPin else Icons.Outlined.PushPin,
                             if (note.pinned) tr("Unpin") else tr("Pin"), Modifier.rotate(36f))
                     }
+                    IconButton(onClick = { keyboard?.hide(); focusManager.clearFocus(); attachSheet = true }) {
+                        Icon(Icons.Outlined.AttachFile, tr("Attach"))
+                    }
                 }
                 Spacer(Modifier.height(18.dp))
                 WritingField(
@@ -306,6 +344,15 @@ fun EditorScreen(route: EditorRoute, book: Notebook, model: NotesModel, onFinish
                     }
                 }
                 Spacer(Modifier.height(12.dp))
+            }
+            if (note.attachments.isNotEmpty()) item(key = "attachments") {
+                AttachmentSection(
+                    note,
+                    onOpen = { viewing = it },
+                    onRemove = { detach(it) },
+                    onOpenFile = { openAttachment(context, it, model) }
+                )
+                Spacer(Modifier.height(14.dp))
             }
             items(note.tasks, key = { it.id }) { task ->
                 val requester = remember { FocusRequester() }
@@ -363,6 +410,12 @@ fun EditorScreen(route: EditorRoute, book: Notebook, model: NotesModel, onFinish
     }
     }
     if (showReminder) ReminderSheet(note = note, onDismiss = { showReminder = false }, onSet = { setDue(it) })
+    if (attachSheet) AddAttachmentSheet(
+        onPhotos = { attachSheet = false; photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+        onFiles = { attachSheet = false; filePicker.launch(arrayOf("*/*")) },
+        onDismiss = { attachSheet = false }
+    )
+    viewing?.let { shown -> PhotoViewer(shown) { viewing = null } }
     pane?.let { active ->
         NoteMenu(note = note, book = book, model = model, initial = active, onChange = { editor.update(it) },
             onTrash = { model.moveToTrash(note.id); finish() }, onDismiss = { pane = null })

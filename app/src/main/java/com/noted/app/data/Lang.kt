@@ -53,6 +53,29 @@ object Lang {
         "See all notes" to "មើលកំណត់ត្រាទាំងអស់",
         "Pinned notes always come first." to "កំណត់ត្រាដែលខ្ទាស់នឹងនៅមុនគេ។",
 
+
+        // ---- attachments (v1.6)
+        "Attach" to "ភ្ជាប់",
+        "Attachments" to "ឯកសារភ្ជាប់",
+        "Add a photo or file" to "បន្ថែមរូបថត ឬឯកសារ",
+        "Choose photos" to "ជ្រើសរូបថត",
+        "Choose a file" to "ជ្រើសឯកសារ",
+        "Photos and files stay inside the note, and backups carry them." to
+            "រូបថត និងឯកសារនៅក្នុងកំណត់ត្រា ហើយការបម្រុងទុកក៏យកវាទៅជាមួយ។",
+        "Photo" to "រូបថត",
+        "File" to "ឯកសារ",
+        "Attachment added" to "បានបន្ថែមឯកសារភ្ជាប់",
+        "attachments added" to "ឯកសារភ្ជាប់បានបន្ថែម",
+        "Couldn’t add that file" to "មិនអាចបន្ថែមឯកសារនោះបានទេ",
+        "That file is too large to attach" to "ឯកសារនោះធំពេកក្នុងការភ្ជាប់",
+        "Attachment removed" to "បានដកឯកសារភ្ជាប់ចេញ",
+        "Remove attachment" to "ដកឯកសារភ្ជាប់ចេញ",
+        "Open attachment" to "បើកឯកសារភ្ជាប់",
+        "No app on this phone can open this file" to "គ្មានកម្មវិធីក្នុងទូរសព្ទនេះអាចបើកឯកសារនេះបានទេ",
+        "Missing file" to "ឯកសារបាត់",
+        "This attachment is no longer on the phone." to "ឯកសារភ្ជាប់នេះលែងមានក្នុងទូរសព្ទទៀតហើយ។",
+        "View photo" to "មើលរូបថត",
+
         // ---- note actions
         "Note options" to "ជម្រើសកំណត់ត្រា",
         "Open note" to "បើកកំណត់ត្រា",

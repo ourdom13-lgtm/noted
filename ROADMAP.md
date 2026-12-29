@@ -1,6 +1,6 @@
 # Roadmap
 
-Current release: **v1.5.0** (calm motion, owned gestures, Khmer stickers) (`com.noted.app`, minSdk 24, targetSdk 36). See
+Current release: **v1.6.0** (photos and files inside a note) (`com.noted.app`, minSdk 24, targetSdk 36). See
 [CHANGELOG.md](CHANGELOG.md) for what shipped and when.
 
 ## Where the app stands today
@@ -17,8 +17,8 @@ Everything below already works, offline, on-device:
 | Sharing | share a note as plain text through the Android share sheet |
 | Engineering | single `NotesModel` store persisted in DataStore, 3 unit-test suites, GitHub Actions builds and publishes a signed APK per tag |
 
-What is *not* there yet — no images/attachments, no tags, no widget, no tablet
-layout, no Play-ready signing, no encryption of the stored file.
+What is *not* there yet — no tags, no widget, no tablet layout, no camera capture,
+no Play-ready signing, no encryption of the stored file (or of attachments).
 
 ## Planned releases
 
@@ -26,7 +26,7 @@ layout, no Play-ready signing, no encryption of the stored file.
 | --- | --- |
 | **v1.4.0** ✅ | Khmer localisation (178 strings, Koh Santepheap bundled) + a light spacing/radius/button refresh. Shipped. |
 | **v1.5.0** ✅ | Motion rebuilt on springs, gestures the finger owns, fourteen new stickers including a Khmer set. Shipped — stickers only; images moved out. |
-| v1.6.0 | Images and attachments |
+| **v1.6.0** ✅ | Photos and files inside a note, zip backups that carry them. Shipped. |
 | v1.7.0 | `#tags` |
 | v1.8.0 | Home-screen widget |
 | v1.9.0 | Markdown export and import |

@@ -66,6 +66,8 @@ data class Note(
     val tasks: List<Task> = emptyList(),
     val paper: Paper = Paper.Butter,
     val sticker: Sticker? = null,
+    /** Pictures and files that belong to this note; the bytes live in filesDir. */
+    val attachments: List<Attachment> = emptyList(),
     val folderId: String? = null,
     val pinned: Boolean = false,
     val favorite: Boolean = false,
@@ -76,16 +78,23 @@ data class Note(
     val deleted: Long? = null,
     val example: Boolean = false
 ) {
-    val hasContent: Boolean get() = title.isNotBlank() || body.isNotBlank() || sticker != null || tasks.any { it.text.isNotBlank() }
+    val hasContent: Boolean get() = title.isNotBlank() || body.isNotBlank() || sticker != null ||
+        attachments.isNotEmpty() || tasks.any { it.text.isNotBlank() }
+    val photos: List<Attachment> get() = attachments.filter { it.isImage }
+    val documents: List<Attachment> get() = attachments.filterNot { it.isImage }
     val label: String get() = title.trim().ifEmpty { body.trim().lineSequence().firstOrNull().orEmpty().take(80) }
-        .ifEmpty { if (tasks.isNotEmpty()) tr("Checklist") else sticker?.label ?: tr("Untitled") }
+        .ifEmpty {
+            if (tasks.isNotEmpty()) tr("Checklist")
+            else sticker?.label ?: attachments.firstOrNull()?.label ?: tr("Untitled")
+        }
     val plainText: String get() = listOf(
         title.trim(), body.trim(), tasks.filter { it.text.isNotBlank() }.joinToString("\n") { (if (it.done) "[x] " else "[ ] ") + it.text }
     ).filter { it.isNotEmpty() }.joinToString("\n\n")
 
     fun toggled(taskId: String): Note = copy(tasks = tasks.map { if (it.id == taskId) it.copy(done = !it.done) else it })
     fun matches(query: String): Boolean = query.isBlank() || title.contains(query, true) || body.contains(query, true) ||
-        tasks.any { it.text.contains(query, true) } || sticker?.label?.contains(query, true) == true
+        tasks.any { it.text.contains(query, true) } || sticker?.label?.contains(query, true) == true ||
+        attachments.any { it.name.contains(query, true) }
 }
 
 @Serializable

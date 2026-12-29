@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.noted.app.data.Attachments
 import com.noted.app.data.Backup
 import com.noted.app.data.Folder
 import com.noted.app.data.Note
@@ -30,11 +31,24 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 
 private val Context.notesStore by preferencesDataStore(name = "noted")
 private val dataKey = stringPreferencesKey("notebook_v1")
 private const val FORMAT = "noted-backup-v1"
+
+// A backup is a zip as soon as the notebook contains a photo or a file. The JSON entry
+// is the same notebook this app has always written, so an old backup still restores and
+// a new one still opens with the JSON inside it.
+private const val NOTEBOOK_ENTRY = "notebook.json"
+private const val ATTACHMENT_ENTRY = "attachments/"
+private const val MAX_BACKUP_BYTES = 1_500_000_000L
 
 // Notes left in the trash longer than this are removed automatically, so the
 // stored notebook cannot grow forever.
@@ -116,6 +130,8 @@ class NotesModel(app: Application) : AndroidViewModel(app) {
                 book?.let { fresh ->
                     withContext(Dispatchers.IO) { ReminderScheduler.sync(getApplication(), fresh.notes) }
                 }
+                // Files whose note is long gone do not stay on the phone forever.
+                sweepFiles()
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -175,6 +191,7 @@ class NotesModel(app: Application) : AndroidViewModel(app) {
         val current = book ?: return
         change(current.copy(notes = current.notes.filterNot { it.deleted != null && (id == null || it.id == id) }))
         notifyUser(if (id == null) "Trash emptied" else "Note deleted")
+        sweepFiles()
     }
 
     fun removeExamples() {
@@ -209,7 +226,23 @@ class NotesModel(app: Application) : AndroidViewModel(app) {
         transfer("Couldn’t save the backup") {
             withContext(Dispatchers.IO) {
                 val text = codec.encodeToString(Backup.serializer(), Backup(FORMAT, snapshot))
-                requireNotNull(resolver.openOutputStream(uri)).bufferedWriter().use { it.write(text) }
+                val files = snapshot.notes.flatMap { note -> note.attachments }
+                    .map { Attachments.fileFor(getApplication(), it) }
+                    .filter { it.exists() }
+                if (files.isEmpty()) {
+                    requireNotNull(resolver.openOutputStream(uri)).bufferedWriter().use { it.write(text) }
+                } else {
+                    ZipOutputStream(requireNotNull(resolver.openOutputStream(uri)).buffered()).use { zip ->
+                        zip.putNextEntry(ZipEntry(NOTEBOOK_ENTRY))
+                        zip.write(text.toByteArray())
+                        zip.closeEntry()
+                        files.forEach { file ->
+                            zip.putNextEntry(ZipEntry(ATTACHMENT_ENTRY + file.name))
+                            file.inputStream().use { it.copyTo(zip) }
+                            zip.closeEntry()
+                        }
+                    }
+                }
             }
             notifyUser(tr("Backup saved"))
         }
@@ -218,18 +251,17 @@ class NotesModel(app: Application) : AndroidViewModel(app) {
     fun importFrom(uri: Uri) {
         transfer("Couldn’t open this Notepad backup") {
             incoming = withContext(Dispatchers.IO) {
-                val source = requireNotNull(resolver.openInputStream(uri)).bufferedReader().use { reader ->
-                    val buf = CharArray(8192)
-                    val result = StringBuilder()
-                    while (true) {
-                        val n = reader.read(buf)
-                        if (n == -1) break
-                        require(result.length + n <= 24_000_000)
-                        result.append(buf, 0, n)
+                // One pass into a temp file: a backup can be a zip (with attachments) or
+                // the plain JSON this app wrote before v1.6, and the first bytes say which.
+                val temp = File(getApplication<Application>().cacheDir, "incoming-backup")
+                val file = try {
+                    requireNotNull(resolver.openInputStream(uri)).use { source ->
+                        temp.outputStream().use { sink -> source.copyLimitedTo(sink, MAX_BACKUP_BYTES) }
                     }
-                    result.toString()
+                    readBackup(temp)
+                } finally {
+                    temp.delete()
                 }
-                val file = codec.decodeFromString(Backup.serializer(), source)
                 require(file.format == FORMAT)
                 val data = file.notebook
                 require(data.notes.distinctBy { it.id }.size == data.notes.size)
@@ -242,6 +274,50 @@ class NotesModel(app: Application) : AndroidViewModel(app) {
                 data
             }
         }
+    }
+
+    /** Reads a backup however it is written: a zip with attachments, or the old plain JSON. */
+    private fun readBackup(file: File): Backup {
+        if (!looksLikeZip(file)) {
+            require(file.length() <= 24_000_000) { "backup too large" }
+            return codec.decodeFromString(Backup.serializer(), file.readText())
+        }
+        var notebook: String? = null
+        ZipInputStream(file.inputStream().buffered()).use { stream ->
+            while (true) {
+                val entry = stream.nextEntry ?: break
+                when {
+                    entry.name == NOTEBOOK_ENTRY -> {
+                        val bytes = ByteArrayOutputStream()
+                        stream.copyLimitedTo(bytes, 24_000_000)
+                        notebook = bytes.toString("UTF-8")
+                    }
+                    entry.name.startsWith(ATTACHMENT_ENTRY) -> {
+                        // Only names this app could have written are unpacked, and each
+                        // entry is capped, so a hand-made archive cannot fill the phone.
+                        val base = entry.name.removePrefix(ATTACHMENT_ENTRY)
+                        if (Attachments.isSafeEntry(base)) {
+                            val target = File(Attachments.dir(getApplication()), base)
+                            target.outputStream().use { out -> stream.copyLimitedTo(out, Attachments.MAX_FILE_BYTES) }
+                        }
+                    }
+                }
+                stream.closeEntry()
+            }
+        }
+        return codec.decodeFromString(Backup.serializer(), requireNotNull(notebook) { "no notebook in backup" })
+    }
+
+    private fun looksLikeZip(file: File): Boolean {
+        val head = ByteArray(2)
+        val read = file.inputStream().use { it.read(head) }
+        return read == 2 && head[0] == 0x50.toByte() && head[1] == 0x4B.toByte()
+    }
+
+    /** Deletes attachment files that no note points at any more. */
+    private fun sweepFiles() {
+        val notes = book?.notes ?: return
+        viewModelScope.launch(Dispatchers.IO) { runCatching { Attachments.sweep(getApplication(), notes) } }
     }
 
     private fun transfer(error: String, action: suspend () -> Unit) {
@@ -297,4 +373,21 @@ class NotesModel(app: Application) : AndroidViewModel(app) {
             notifyUser(tr("Previous notebook restored"))
         }
     }
+}
+
+/**
+ * Copies while refusing to exceed [limit]. `copyTo` has no ceiling, and an unbounded
+ * copy from a file the app did not write is how a restore fills the disk.
+ */
+private fun InputStream.copyLimitedTo(out: OutputStream, limit: Long): Long {
+    val buffer = ByteArray(64 * 1024)
+    var total = 0L
+    while (true) {
+        val read = read(buffer)
+        if (read < 0) break
+        total += read
+        require(total <= limit) { "too large" }
+        out.write(buffer, 0, read)
+    }
+    return total
 }

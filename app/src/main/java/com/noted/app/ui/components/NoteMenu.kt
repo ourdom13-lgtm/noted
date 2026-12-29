@@ -4,6 +4,7 @@ import com.noted.app.data.tr
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import androidx.core.content.FileProvider
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -61,6 +62,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.noted.app.data.Attachments
 import com.noted.app.data.Note
 import com.noted.app.data.Notebook
 import com.noted.app.data.Sticker
@@ -77,7 +79,19 @@ import androidx.compose.foundation.rememberScrollState
 enum class NotePane { Actions, Folder, Color, Sticker }
 
 fun shareNote(context: Context, note: Note, model: NotesModel) {
-    val intent = Intent(Intent.ACTION_SEND).apply {
+    val files = note.attachments.map { Attachments.fileFor(context, it) }.filter { it.exists() }
+    val uris = files.mapNotNull { file ->
+        runCatching { FileProvider.getUriForFile(context, "${context.packageName}.files", file) }.getOrNull()
+    }
+    // Photos and files travel with the words: other apps get a read grant on these files
+    // and nothing else.
+    val intent = if (uris.isNotEmpty()) Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+        type = if (note.documents.isEmpty()) "image/*" else "*/*"
+        putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
+        putExtra(Intent.EXTRA_SUBJECT, note.label)
+        putExtra(Intent.EXTRA_TEXT, note.plainText.ifBlank { note.label })
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    } else Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
         putExtra(Intent.EXTRA_SUBJECT, note.label)
         putExtra(Intent.EXTRA_TEXT, note.plainText.ifBlank { note.label })
