@@ -57,6 +57,18 @@ object Lang {
         // ---- v2.0
         "Wallpaper colours" to "ពណ៌ផ្ទាំងផ្ទៃ",
         "What’s new" to "អ្វីថ្មី",
+        "Theme pack" to "កញ្ចប់រូបរាង",
+        "Light and dark" to "ភ្លឺ និងងងឹត",
+        "Cream" to "ក្រែម",
+        "Dusk" to "ព្រលប់",
+        "Moss" to "ស្មៅព្រៃ",
+        "Blush" to "ផ្កាឈូក",
+        "Ink" to "ទឹកខ្មៅ",
+        "Wallpaper colours are on, so they win over a theme pack. Turn them off to use the pack you pick here." to
+            "ពណ៌ផ្ទាំងផ្ទៃកំពុងបើក ដូច្នេះវាឈ្នះលើកញ្ចប់រូបរាង។ បិទវាដើម្បីប្រើកញ្ចប់ដែលអ្នកជ្រើសនៅទីនេះ។",
+        "Five colour themes" to "រូបរាងពណ៌ទាំង ៥",
+        "Cream, Dusk, Moss, Blush and Ink. Each has a light and a dark side; the paper and the stickers never change." to
+            "ក្រែម ព្រលប់ ស្មៅព្រៃ ផ្កាឈូក និងទឹកខ្មៅ។ មួយៗមានភ្លឺ និងងងឹត តែក្រដាស និងស្ទីគ័រមិនប្តូរទេ។",
         "Rounder and roomier" to "មូលជាង និងធំជាង",
         "Corners are softer, writing is a size larger, and Settings is a stack of paper sections instead of one long block." to
             "ជ្រុងទន់ជាង អក្សរធំជាងបន្តិច ហើយការកំណត់បានបែងចែកជាផ្នែកៗ ដូចសន្លឹកក្រដាស។",

@@ -37,6 +37,16 @@ enum class Sticker(val label: String, val wide: Boolean = false, val khmer: Bool
 @Serializable
 enum class Appearance(val label: String) { System("System"), Light("Light"), Dark("Dark") }
 
+/**
+ * A colour identity for the chrome, in light and dark. The paper is not a pack: the ten
+ * paper colours and the stickers belong to the writer, and a theme must not repaint a
+ * note they coloured on purpose.
+ */
+@Serializable
+enum class ThemePack(val label: String) {
+    Cream("Cream"), Dusk("Dusk"), Moss("Moss"), Blush("Blush"), Ink("Ink")
+}
+
 @Serializable
 enum class Order(val label: String) { Edited("Last edited"), Created("Date created"), Title("Title") }
 
@@ -51,6 +61,8 @@ data class Options(
     /** Android 12+: take the accent and surfaces from the wallpaper. The paper keeps
      *  its own ten colours either way — the notes are the identity, not the chrome. */
     val materialYou: Boolean = false,
+    /** Which colour identity the chrome wears. Wallpaper colours, when on, take over. */
+    val pack: ThemePack = ThemePack.Cream,
     /** The version whose "what's new" sheet has been read; empty on a fresh notebook. */
     val seenWhatsNew: String = "",
     /**

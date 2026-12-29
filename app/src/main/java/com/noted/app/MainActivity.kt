@@ -104,6 +104,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.noted.app.data.Appearance
 import com.noted.app.data.Notebook
+import com.noted.app.data.ThemePack
 import com.noted.app.data.appVersion
 import com.noted.app.data.newId
 import com.noted.app.ui.components.Dock
@@ -174,6 +175,7 @@ class MainActivity : ComponentActivity() {
             val ready by remember(model) { derivedStateOf { model.book != null } }
             val appearance by remember(model) { derivedStateOf { model.book?.options?.appearance } }
             val wallpaper by remember(model) { derivedStateOf { model.book?.options?.materialYou == true } }
+            val pack by remember(model) { derivedStateOf { model.book?.options?.pack ?: ThemePack.Cream } }
             // Language first: every string below reads it.
             val language = model.book?.options?.language ?: Language.System
             if (Lang.mode != language) Lang.mode = language
@@ -199,7 +201,7 @@ class MainActivity : ComponentActivity() {
                 pendingShare = null
                 model.createFromShare(incoming.subject, incoming.text, incoming.uris) { id -> pendingNoteId = id }
             }
-            AgonAppTheme(darkTheme = dark, wallpaperColours = wallpaper) {
+            AgonAppTheme(darkTheme = dark, wallpaperColours = wallpaper, pack = pack) {
                 Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
                     when {
                         !ready -> LoadingScreen(model)

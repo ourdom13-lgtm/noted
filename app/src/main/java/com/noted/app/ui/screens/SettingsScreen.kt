@@ -1,5 +1,6 @@
 package com.noted.app.ui.screens
 
+import com.noted.app.data.ThemePack
 import com.noted.app.data.appVersion
 import com.noted.app.data.tr
 import android.content.ActivityNotFoundException
@@ -291,6 +292,42 @@ fun SettingsScreen(book: Notebook, model: NotesModel, onTrash: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 6.dp, end = 6.dp, bottom = 12.dp)
+            )
+            // Packs are shown even when wallpaper colours are on, so the choice is
+            // never hidden; the note above the list says which one is winning.
+            Text(
+                tr("Theme pack"),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 6.dp, top = 4.dp, bottom = 8.dp)
+            )
+            ThemePack.entries.forEach { choice ->
+                val selected = prefs.pack == choice
+                ActionRow(
+                    tr(choice.label),
+                    trailing = {
+                        Box(Modifier.size(22.dp).background(choice.swatch(), CircleShape).border(
+                            1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = .12f), CircleShape))
+                        Spacer(Modifier.width(10.dp))
+                        Box(Modifier.size(21.dp).border(if (selected) 6.dp else 1.5.dp,
+                            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape))
+                    }
+                ) { model.options(prefs.copy(pack = choice)) }
+            }
+            if (wallpaperColoursAvailable && prefs.materialYou) {
+                Text(
+                    tr("Wallpaper colours are on, so they win over a theme pack. Turn them off to use the pack you pick here."),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 6.dp, end = 6.dp, bottom = 12.dp)
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                tr("Light and dark"),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 6.dp, bottom = 8.dp)
             )
             Appearance.entries.forEach { choice ->
                 val selected = prefs.appearance == choice

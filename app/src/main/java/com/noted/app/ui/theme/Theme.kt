@@ -15,6 +15,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import com.noted.app.data.ThemePack
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -77,7 +80,7 @@ fun notedTypography(): Typography = Typography(
     labelSmall = face(12, 15, FontWeight.SemiBold, -.06f)
 )
 
-private val light = lightColorScheme(
+private val creamLight = lightColorScheme(
     primary = Ink, onPrimary = Color.White,
     primaryContainer = Color(0xFFFFEEAF), onPrimaryContainer = Ink,
     secondary = Color(0xFF775B00), onSecondary = Color.White,
@@ -92,7 +95,7 @@ private val light = lightColorScheme(
     inverseSurface = Ink, inverseOnSurface = Color.White, inversePrimary = Sun,
     error = Color(0xFFC6333F), surfaceTint = Color.Transparent
 )
-private val dark = darkColorScheme(
+private val creamDark = darkColorScheme(
     primary = Color(0xFFF9F8F4), onPrimary = Ink,
     primaryContainer = Color(0xFF54461E), onPrimaryContainer = Sun,
     secondary = Sun, onSecondary = Ink, secondaryContainer = Sun, onSecondaryContainer = Ink,
@@ -106,6 +109,83 @@ private val dark = darkColorScheme(
     inverseSurface = Color(0xFFF7F6F3), inverseOnSurface = Ink, inversePrimary = Color(0xFF644B00),
     error = Color(0xFFFF8D92), surfaceTint = Color.Transparent
 )
+
+/**
+ * Theme packs, v2.2.
+ *
+ * Each pack is four numbers, not forty: an accent, the page it sits on in light, the page
+ * in dark, and the ink. Everything else — containers, outlines, disabled states, the
+ * readable colour on top of the accent — is derived, so a pack cannot end up with a
+ * half-finished palette, and adding a sixth pack is a four-line job.
+ *
+ * Cream is not derived at all: it is the hand-tuned scheme the app has always used, kept
+ * exactly as it was, because the default identity should never drift while new ones are
+ * added beside it.
+ */
+private data class Pack(val accent: Color, val page: Color, val night: Color, val ink: Color)
+
+private val packs: Map<ThemePack, Pack> = mapOf(
+    ThemePack.Cream to Pack(Ink, Color(0xFFFFFEFC), Color(0xFF161617), Ink),
+    ThemePack.Dusk to Pack(Color(0xFF5B4A8A), Color(0xFFFBF9FF), Color(0xFF14111C), Color(0xFF1B1726)),
+    ThemePack.Moss to Pack(Color(0xFF2F6B4F), Color(0xFFF8FBF6), Color(0xFF0F1512), Color(0xFF16201A)),
+    ThemePack.Blush to Pack(Color(0xFF9B3550), Color(0xFFFFF8F7), Color(0xFF1A1013), Color(0xFF22161A)),
+    ThemePack.Ink to Pack(Color(0xFF22527F), Color(0xFFF7FAFD), Color(0xFF0E1216), Color(0xFF141A20))
+)
+
+/** The dot a pack shows in Settings. */
+fun ThemePack.swatch(): Color = packs.getValue(this).accent
+
+private fun readableOn(colour: Color): Color = if (colour.luminance() > 0.55f) Ink else Color.White
+
+/**
+ * A pack built from its four numbers. Light and dark are derived from the same accent so
+ * the two halves of a pack visibly belong to each other.
+ */
+internal fun packSchemeFor(pack: ThemePack, darkTheme: Boolean): ColorScheme = packScheme(pack, darkTheme)
+
+private fun packScheme(pack: ThemePack, darkTheme: Boolean): ColorScheme {
+    if (pack == ThemePack.Cream) return if (darkTheme) creamDark else creamLight
+    val p = packs.getValue(pack)
+    val accent = if (darkTheme) lerp(p.accent, Color.White, .45f) else p.accent
+    val onAccent = readableOn(accent)
+
+    if (!darkTheme) {
+        val page = p.page
+        val ink = p.ink
+        return lightColorScheme(
+            primary = accent, onPrimary = onAccent,
+            primaryContainer = lerp(accent, page, .84f), onPrimaryContainer = lerp(accent, ink, .55f),
+            secondary = lerp(accent, ink, .35f), onSecondary = Color.White,
+            secondaryContainer = Sun, onSecondaryContainer = Ink,
+            background = page, onBackground = ink,
+            surface = page, onSurface = ink,
+            surfaceContainerLowest = Color.White, surfaceContainerLow = lerp(page, accent, .04f),
+            surfaceContainer = lerp(page, accent, .07f), surfaceContainerHigh = lerp(page, accent, .1f),
+            surfaceContainerHighest = lerp(page, accent, .13f),
+            surfaceVariant = lerp(page, accent, .06f), onSurfaceVariant = lerp(ink, page, .45f),
+            outline = lerp(ink, page, .55f), outlineVariant = lerp(ink, page, .88f),
+            inverseSurface = ink, inverseOnSurface = Color.White, inversePrimary = Sun,
+            error = Color(0xFFC6333F), surfaceTint = Color.Transparent
+        )
+    }
+
+    val page = p.night
+    val ink = lerp(Color.White, page, .06f)
+    return darkColorScheme(
+        primary = accent, onPrimary = readableOn(accent),
+        primaryContainer = lerp(accent, page, .55f), onPrimaryContainer = lerp(accent, Color.White, .7f),
+        secondary = Sun, onSecondary = Ink, secondaryContainer = Sun, onSecondaryContainer = Ink,
+        background = page, onBackground = ink,
+        surface = lerp(page, Color.White, .05f), onSurface = ink,
+        surfaceContainerLowest = page, surfaceContainerLow = lerp(page, Color.White, .07f),
+        surfaceContainer = lerp(page, Color.White, .09f), surfaceContainerHigh = lerp(page, Color.White, .12f),
+        surfaceContainerHighest = lerp(page, Color.White, .15f),
+        surfaceVariant = lerp(page, Color.White, .08f), onSurfaceVariant = lerp(ink, page, .3f),
+        outline = lerp(ink, page, .5f), outlineVariant = lerp(page, Color.White, .18f),
+        inverseSurface = ink, inverseOnSurface = Ink, inversePrimary = Sun,
+        error = Color(0xFFFF8D92), surfaceTint = Color.Transparent
+    )
+}
 
 /**
  * Radius scale, v2.1: two steps rounder than v1. Every surface in the app — card, sheet,
@@ -135,9 +215,9 @@ val wallpaperColoursAvailable: Boolean get() = Build.VERSION.SDK_INT >= Build.VE
  * both schemes for the same reason.
  */
 @Composable
-private fun notedScheme(darkTheme: Boolean, wallpaperColours: Boolean): ColorScheme {
+private fun notedScheme(darkTheme: Boolean, wallpaperColours: Boolean, pack: ThemePack): ColorScheme {
     val context = LocalContext.current
-    if (!wallpaperColours || !wallpaperColoursAvailable) return if (darkTheme) dark else light
+    if (!wallpaperColours || !wallpaperColoursAvailable) return packScheme(pack, darkTheme)
     // Sun and Heart are used as constants everywhere, never through the scheme, so
     // taking the wallpaper's palette wholesale cannot recolour a reminder or a
     // favourite — they keep their meaning in both themes.
@@ -148,9 +228,10 @@ private fun notedScheme(darkTheme: Boolean, wallpaperColours: Boolean): ColorSch
 fun AgonAppTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     wallpaperColours: Boolean = false,
+    pack: ThemePack = ThemePack.Cream,
     content: @Composable () -> Unit
 ) {
-    val scheme = notedScheme(darkTheme, wallpaperColours)
+    val scheme = notedScheme(darkTheme, wallpaperColours, pack)
     CompositionLocalProvider(LocalDark provides darkTheme) {
         MaterialTheme(
             colorScheme = scheme,

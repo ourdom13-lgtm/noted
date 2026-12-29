@@ -59,6 +59,11 @@ fun WhatsNewSheet(version: String, onDismiss: () -> Unit) {
             title = tr("Rounder and roomier"),
             body = tr("Corners are softer, writing is a size larger, and Settings is a stack of paper sections instead of one long block.")
         )
+        Entry(
+            paper = Paper.Rose,
+            title = tr("Five colour themes"),
+            body = tr("Cream, Dusk, Moss, Blush and Ink. Each has a light and a dark side; the paper and the stickers never change.")
+        )
         Spacer(Modifier.size(6.dp))
         PillButton(tr("Got it"), onDismiss, modifier = Modifier.fillMaxWidth())
     }
