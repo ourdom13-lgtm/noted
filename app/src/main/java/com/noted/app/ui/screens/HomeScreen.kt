@@ -221,7 +221,7 @@ fun HomeScreen(
                 }
             } else BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 val gutter = pageMargin()
-                val gap = 12.dp
+                val gap = 14.dp
                 val fontScale = LocalDensity.current.fontScale
                 val columns = when {
                     !options.grid || maxWidth < 320.dp || (fontScale >= 1.32f && maxWidth < 550.dp) -> 1
@@ -291,7 +291,7 @@ private fun TagShelf(tags: List<Pair<String, Int>>, selectedTag: String?, onSele
                     .border(1.dp, if (active) bg else colors.outlineVariant, CircleShape)
                     .clickable(role = Role.Tab) { onSelect(name) }
                     .semantics { selected = active }
-                    .heightIn(min = 34.dp).padding(horizontal = 12.dp),
+                    .heightIn(min = 36.dp).padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
@@ -340,7 +340,7 @@ private fun FilterChips(folders: List<Folder>, selectedId: String?, onSelect: (S
                 Row(Modifier.clip(CircleShape).background(bg)
                     .border(1.dp, if (active) bg else colors.outlineVariant, CircleShape)
                     .clickable(role = Role.Tab) { onSelect(folder?.id) }.semantics { selected = active }
-                    .heightIn(min = 38.dp).padding(horizontal = padding + if (folder == null) 2.dp else 0.dp),
+                    .heightIn(min = 40.dp).padding(horizontal = padding + if (folder == null) 2.dp else 0.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     if (folder != null) {
                         Box(Modifier.size(9.dp).background(folderTints[folder.color], CircleShape))

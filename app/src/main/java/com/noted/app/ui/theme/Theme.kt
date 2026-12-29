@@ -62,19 +62,19 @@ private fun face(size: Int, line: Int, weight: FontWeight, spacing: Float = 0f):
 }
 
 fun notedTypography(): Typography = Typography(
-    displaySmall = face(34, 41, FontWeight.Black, -1.55f),
-    headlineLarge = face(32, 39, FontWeight.ExtraBold, -1.2f),
-    headlineMedium = face(26, 33, FontWeight.ExtraBold, -.9f),
-    headlineSmall = face(23, 30, FontWeight.Bold, -.7f),
-    titleLarge = face(20, 25, FontWeight.Bold, -.65f),
-    titleMedium = face(17, 23, FontWeight.Bold, -.38f),
-    titleSmall = face(15, 21, FontWeight.SemiBold, -.2f),
-    bodyLarge = face(17, 26, FontWeight.Normal, -.1f),
-    bodyMedium = face(15, 21, FontWeight.Normal, -.12f),
-    bodySmall = face(13, 18, FontWeight.Medium, -.1f),
-    labelLarge = face(14, 20, FontWeight.SemiBold, -.16f),
-    labelMedium = face(12, 16, FontWeight.Medium, -.12f),
-    labelSmall = face(11, 15, FontWeight.SemiBold, -.08f)
+    displaySmall = face(36, 42, FontWeight.Black, -1.7f),
+    headlineLarge = face(34, 40, FontWeight.ExtraBold, -1.35f),
+    headlineMedium = face(28, 35, FontWeight.ExtraBold, -1f),
+    headlineSmall = face(24, 31, FontWeight.Bold, -.8f),
+    titleLarge = face(22, 27, FontWeight.Bold, -.75f),
+    titleMedium = face(18, 24, FontWeight.Bold, -.4f),
+    titleSmall = face(15.5f, 22, FontWeight.SemiBold, -.2f),
+    bodyLarge = face(17.5f, 27, FontWeight.Normal, -.1f),
+    bodyMedium = face(15.5f, 22, FontWeight.Normal, -.1f),
+    bodySmall = face(13.5f, 19, FontWeight.Medium, -.08f),
+    labelLarge = face(14.5f, 20, FontWeight.SemiBold, -.16f),
+    labelMedium = face(12.5f, 17, FontWeight.Medium, -.1f),
+    labelSmall = face(11.5f, 15, FontWeight.SemiBold, -.06f)
 )
 
 private val light = lightColorScheme(
@@ -108,17 +108,18 @@ private val dark = darkColorScheme(
 )
 
 /**
- * Radius scale, v2.0: one step rounder than v1 so cards, sheets and buttons read as the
- * same family. Values are deliberately close to the old ones — this is a refresh, not a
- * redesign, and nothing here adds a shadow, an outline or a gradient.
+ * Radius scale, v2.1: two steps rounder than v1. Every surface in the app — card, sheet,
+ * row group, chip, button — takes its corners from here, so a single number moves the
+ * whole app together. Nothing in this scale implies a shadow, an outline or a gradient,
+ * because none are allowed.
  */
 @Composable
 private fun refreshShapes(): Shapes = Shapes(
-    extraSmall = RoundedCornerShape(10.dp),
-    small = RoundedCornerShape(14.dp),
-    medium = RoundedCornerShape(22.dp),
-    large = RoundedCornerShape(26.dp),
-    extraLarge = RoundedCornerShape(32.dp)
+    extraSmall = RoundedCornerShape(12.dp),
+    small = RoundedCornerShape(16.dp),
+    medium = RoundedCornerShape(24.dp),
+    large = RoundedCornerShape(30.dp),
+    extraLarge = RoundedCornerShape(34.dp)
 )
 
 /** True when the phone can hand out wallpaper colours at all. */

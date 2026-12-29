@@ -57,6 +57,9 @@ object Lang {
         // ---- v2.0
         "Wallpaper colours" to "ពណ៌ផ្ទាំងផ្ទៃ",
         "What’s new" to "អ្វីថ្មី",
+        "Rounder and roomier" to "មូលជាង និងធំជាង",
+        "Corners are softer, writing is a size larger, and Settings is a stack of paper sections instead of one long block." to
+            "ជ្រុងទន់ជាង អក្សរធំជាងបន្តិច ហើយការកំណត់បានបែងចែកជាផ្នែកៗ ដូចសន្លឹកក្រដាស។",
         "Got it" to "យល់ព្រម",
         "Share into Notepad" to "ចែករំលែកចូលក្នុង Notepad",
         "In another app, tap Share and choose Notepad. A photo, several photos, a link or a paragraph arrives as a new note, pictures already inside." to

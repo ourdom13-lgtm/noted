@@ -183,8 +183,8 @@ fun SettingsScreen(book: Notebook, model: NotesModel, onTrash: () -> Unit) {
     }
     Column(Modifier.fillMaxSize()) {
         HeaderRow { PageTitle(tr("Settings")) }
-        LazyColumn(contentPadding = PaddingValues(start = pageMargin(), end = pageMargin(), bottom = 26.dp),
-            verticalArrangement = Arrangement.spacedBy(22.dp)) {
+        LazyColumn(contentPadding = PaddingValues(start = pageMargin(), end = pageMargin(), bottom = 30.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp)) {
             item {
                 SettingGroup(tr("Appearance")) {
                     ActionRow(tr("Theme"), Icons.Outlined.SettingsBrightness, trailing = { Value(tr(prefs.appearance.label)) }) { panel = Panel.Theme }
@@ -378,10 +378,19 @@ fun SettingsScreen(book: Notebook, model: NotesModel, onTrash: () -> Unit) {
 @Composable
 private fun SettingGroup(title: String, rows: @Composable ColumnScope.() -> Unit) {
     Column {
-        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 3.dp))
-        Spacer(Modifier.height(10.dp))
-        Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow, MaterialTheme.shapes.large)
-            .padding(horizontal = 10.dp, vertical = 6.dp), content = rows)
+        // v2.1: the label sits above a single sheet of paper rather than floating over a
+        // plain block, so a settings page reads as a stack of cards like the notes do.
+        Text(
+            title, style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 6.dp, bottom = 10.dp)
+        )
+        Column(
+            Modifier.fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surfaceContainerLow, MaterialTheme.shapes.large)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            content = rows
+        )
     }
 }
 

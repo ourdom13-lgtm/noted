@@ -63,6 +63,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.CornerRadius
@@ -92,19 +93,42 @@ import com.noted.app.ui.theme.Ink
 import com.noted.app.ui.theme.Sun
 
 @Composable
+/**
+ * The one spacing scale, v2.1. Every gap in the app is a multiple of four, and these are
+ * the only steps used, so screens that were drawn months apart still line up.
+ */
+object Space {
+    val xs = 4.dp
+    val s = 8.dp
+    val m = 12.dp
+    val l = 16.dp
+    val xl = 24.dp
+    val xxl = 32.dp
+}
+
 fun pageMargin(): Dp {
     val width = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
     return when {
-        width < 380.dp -> 18.dp
-        width >= 650.dp -> 30.dp
-        else -> 22.dp
+        width < 380.dp -> 20.dp
+        width >= 650.dp -> 32.dp
+        else -> 24.dp
     }
 }
 
 @Composable
 fun HeaderRow(content: @Composable RowScope.() -> Unit) {
+    val margin = pageMargin()
+    val rule = MaterialTheme.colorScheme.onSurface.copy(alpha = .07f)
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = pageMargin()).padding(top = 16.dp, bottom = 18.dp).heightIn(min = 48.dp),
+        Modifier.fillMaxWidth()
+            // The hairline under the header is the only line in the app. It is drawn in
+            // the text ink at 7% instead of an outline colour, so it darkens and lightens
+            // with the theme instead of turning into a grey stripe on dark paper.
+            .drawBehind {
+                val y = size.height - 0.5.dp.toPx()
+                drawLine(rule, Offset(margin.toPx(), y), Offset(size.width - margin.toPx(), y), 1.dp.toPx())
+            }
+            .padding(horizontal = margin).padding(top = Space.l, bottom = Space.l).heightIn(min = 52.dp),
         verticalAlignment = Alignment.CenterVertically, content = content
     )
 }
@@ -124,7 +148,7 @@ fun PillButton(
     Button(onClick = onClick, enabled = enabled, shape = CircleShape,
         modifier = modifier.pressScale(interactions, enabled = enabled),
         interactionSource = interactions,
-        contentPadding = PaddingValues(horizontal = 19.dp, vertical = 12.dp)) {
+        contentPadding = PaddingValues(horizontal = Space.xl - 3.dp, vertical = 14.dp)) {
         if (icon != null) {
             Icon(icon, null, Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))

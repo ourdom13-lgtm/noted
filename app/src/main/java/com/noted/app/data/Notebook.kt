@@ -53,6 +53,12 @@ data class Options(
     val materialYou: Boolean = false,
     /** The version whose "what's new" sheet has been read; empty on a fresh notebook. */
     val seenWhatsNew: String = "",
+    /**
+     * True only for a notebook this app created on a first install, where there is no
+     * earlier version to have changed from. Absent from notebooks written by older
+     * versions, which is exactly why those are the ones that get told what's new.
+     */
+    val freshInstall: Boolean = false,
     val grid: Boolean = true,
     val sort: Order = Order.Edited,
     val descending: Boolean = true,
@@ -202,6 +208,7 @@ fun starterBook(): Notebook {
         timeInMillis = midnight; add(Calendar.DATE, -days); set(Calendar.HOUR_OF_DAY, hour)
     }.timeInMillis
     return Notebook(
+        options = Options(freshInstall = true),
         folders = listOf(personal, work, ideas),
         notes = listOf(
             Note(title = "Japan trip", body = "Tokyo, Kyoto and a day in Nara.", folderId = personal.id,

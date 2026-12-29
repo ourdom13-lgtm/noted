@@ -80,11 +80,13 @@ fun NoteCard(
     val active = note.deleted == null
     val compact = width < 164.dp
     val tiny = width < 148.dp
-    val inset = if (tiny) 12.dp else if (compact) 14.dp else 16.dp
+    val inset = if (tiny) 14.dp else if (compact) 16.dp else 18.dp
     val ink = MaterialTheme.colorScheme.onSurface
-    val titleStyle = MaterialTheme.typography.titleLarge.copy(fontSize = when { tiny -> 17.sp; compact -> 19.sp; else -> 20.sp })
+    // v2.1: one step up on both, because the card is where the writing lives and it was
+    // reading smaller than the rest of the app.
+    val titleStyle = MaterialTheme.typography.titleLarge.copy(fontSize = when { tiny -> 18.sp; compact -> 20.sp; else -> 22.sp })
     val bodyStyle = MaterialTheme.typography.bodyMedium.copy(
-        fontSize = when { tiny -> 13.sp; compact -> 14.sp; else -> 14.5.sp }, lineHeight = 20.sp)
+        fontSize = when { tiny -> 13.5.sp; compact -> 15.sp; else -> 15.5.sp }, lineHeight = 22.sp)
     val shape = MaterialTheme.shapes.large
     val haptic = LocalHapticFeedback.current
     val interactions = remember { MutableInteractionSource() }
@@ -116,7 +118,7 @@ fun NoteCard(
         .combinedClickable(interactionSource = interactions, indication = LocalIndication.current,
             onClick = onOpen, onClickLabel = tr("Open note"), onLongClickLabel = tr("Note options"), onLongClick = {
             haptic.performHapticFeedback(HapticFeedbackType.LongPress); onMore()
-        }).padding(top = 16.dp)) {
+        }).padding(top = 18.dp)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = inset)) {
             val showTitle = note.title.isNotBlank() || note.body.isBlank()
             val badge = active && (note.pinned || note.favorite)
@@ -242,14 +244,14 @@ private fun TagChips(tags: List<String>, max: Int = 4, ink: Color) {
         tags.take(max).forEach { tag ->
             Text(
                 text = if (Lang.khmer()) tag else "#$tag",
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelMedium,
                 color = ink.copy(alpha = .72f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .clip(RoundedCornerShape(percent = 50))
                     .background(ink.copy(alpha = .07f))
-                    .padding(horizontal = 8.dp, vertical = 3.dp)
+                    .padding(horizontal = 9.dp, vertical = 4.dp)
             )
         }
     }

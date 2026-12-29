@@ -80,10 +80,20 @@ fun NotedSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Uni
         onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
+        shape = RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp),
+        dragHandle = null
     ) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp).padding(bottom = 26.dp),
-            content = content)
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp).padding(bottom = 30.dp)) {
+            // The grabber the stock component draws is a hard grey bar; this is a short
+            // hairline in the app's own ink, at a third of the width it used to be.
+            Box(
+                Modifier.padding(top = 10.dp, bottom = 18.dp).align(Alignment.CenterHorizontally)
+                    .size(width = 34.dp, height = 4.dp)
+                    .clip(CircleShape).background(MaterialTheme.colorScheme.onSurface.copy(alpha = .16f))
+            )
+            content()
+        }
     }
 }
 
@@ -113,8 +123,8 @@ fun ActionRow(
         danger -> MaterialTheme.colorScheme.error
         else -> MaterialTheme.colorScheme.onSurface
     }
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-        .heightIn(min = 54.dp).padding(horizontal = 6.dp, vertical = 10.dp),
+    Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+        .heightIn(min = 56.dp).padding(horizontal = 6.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically) {
         if (icon != null) {
             Icon(icon, null, Modifier.size(23.dp), tint = if (danger || !enabled) tone else iconColor)

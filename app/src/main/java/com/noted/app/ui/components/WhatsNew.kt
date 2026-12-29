@@ -54,6 +54,11 @@ fun WhatsNewSheet(version: String, onDismiss: () -> Unit) {
             title = tr("A home screen widget"),
             body = tr("Long-press the home screen → Widgets → Notepad. Four notes, pinned ones first, and a + that opens a new note.")
         )
+        Entry(
+            paper = Paper.Peach,
+            title = tr("Rounder and roomier"),
+            body = tr("Corners are softer, writing is a size larger, and Settings is a stack of paper sections instead of one long block.")
+        )
         Spacer(Modifier.size(6.dp))
         PillButton(tr("Got it"), onDismiss, modifier = Modifier.fillMaxWidth())
     }

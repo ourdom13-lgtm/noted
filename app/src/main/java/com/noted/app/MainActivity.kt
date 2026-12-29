@@ -335,9 +335,9 @@ private fun NotebookApp(
     LaunchedEffect(book, version) {
         val current = model.book ?: return@LaunchedEffect
         if (current.options.seenWhatsNew == version) return@LaunchedEffect
-        // Example notes are the ones the app writes for itself; anything else, or any
-        // folder, means this notebook has been lived in.
-        val established = current.notes.any { !it.example } || current.folders.isNotEmpty()
+        // A notebook this app created on a first install has nothing to compare
+        // against, so it is marked read without being shown anything.
+        val established = !current.options.freshInstall
         if (established) whatsNew = true
         else model.options(current.options.copy(seenWhatsNew = version))
     }
