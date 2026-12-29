@@ -1,8 +1,10 @@
 # Notepad
 
 A calm, offline-first notes app for Android. Notes are cards on coloured paper,
-with checklists, reminders, folders, favourites, a trash bin and a set of little
-stickers. An optional 4-digit PIN keeps them private. (The app used to be called Noted;
+with checklists, reminders, folders, favourites, `#tags`, photos and files, a trash bin
+and a set of little stickers. Anything shared from another app — a photo, a link, a
+paragraph — can land in a new note, and a home-screen widget keeps four notes in sight.
+An optional 4-digit PIN keeps them private. (The app used to be called Noted;
 the package id is still `com.noted.app` so updates install straight over older
 versions and keep your notes.) Everything is stored on the
 device — no account, no network, no ads.
@@ -17,7 +19,8 @@ Built with Kotlin and Jetpack Compose.
    "install unknown apps" for your browser or file manager.
 4. Open **Notepad** from your app drawer.
 
-Requirements: Android 7.0 (API 24) or newer. Reminders ask for notification
+Requirements: Android 7.0 (API 24) or newer. Wallpaper colours need Android 12
+(API 31); everything else works on all supported versions. Reminders ask for notification
 permission the first time you set one; the app works fully without it. The app
 lock (Settings → Privacy) is off by default and needs no permission at all.
 

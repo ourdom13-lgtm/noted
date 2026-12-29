@@ -1,6 +1,6 @@
 # Roadmap
 
-Current release: **v1.6.0** (photos and files inside a note) (`com.noted.app`, minSdk 24, targetSdk 36). See
+Current release: **v2.0.0** (share in, tags, wallpaper colours, widget) (`com.noted.app`, minSdk 24, targetSdk 36). See
 [CHANGELOG.md](CHANGELOG.md) for what shipped and when.
 
 ## Where the app stands today
@@ -11,14 +11,15 @@ Everything below already works, offline, on-device:
 | --- | --- |
 | Notes | title + rich body (bold / italic / underline / strikethrough as character ranges), 10 paper colours, 27 sticker illustrations (everyday + Khmer) |
 | Checklists | task items inside a note, tap to tick, progress previews on cards |
-| Organising | folders with colour tints, pin to top, favourites shelf, search across titles/bodies/tasks |
+| Organising | folders with colour tints, pin to top, favourites shelf, search across titles/bodies/tasks, `#tags` read out of the writing with a shelf that filters on top of search |
 | Safety | soft delete with trash + restore, permanent delete, undo/redo inside the editor, JSON backup export & restore via the system file picker, optional 4-digit PIN app lock |
-| Look & feel | light/dark/device theme, grid or list, sort by edited/created/title, DM Sans typography, custom launcher icon |
-| Sharing | share a note as plain text through the Android share sheet |
+| Look & feel | light/dark/device theme, wallpaper colours on Android 12+, grid or list, sort by edited/created/title, DM Sans typography, custom launcher icon |
+| Sharing | share a note out as text with its files, and share *into* Notepad from any app's share sheet |
+| Home screen | a 4×2 widget: four notes, pinned first, plus a + that opens a new note |
 | Engineering | single `NotesModel` store persisted in DataStore, 3 unit-test suites, GitHub Actions builds and publishes a signed APK per tag |
 
-What is *not* there yet — no tags, no widget, no tablet layout, no camera capture,
-no Play-ready signing, no encryption of the stored file (or of attachments).
+What is *not* there yet — no tablet two-pane layout, no camera capture, no Markdown
+import/export, no Play-ready signing, no encryption of the stored file (or of attachments).
 
 ## Planned releases
 
@@ -27,11 +28,9 @@ no Play-ready signing, no encryption of the stored file (or of attachments).
 | **v1.4.0** ✅ | Khmer localisation (178 strings, Koh Santepheap bundled) + a light spacing/radius/button refresh. Shipped. |
 | **v1.5.0** ✅ | Motion rebuilt on springs, gestures the finger owns, fourteen new stickers including a Khmer set. Shipped — stickers only; images moved out. |
 | **v1.6.0** ✅ | Photos and files inside a note, zip backups that carry them. Shipped. |
-| v1.7.0 | `#tags` |
-| v1.8.0 | Home-screen widget |
-| v1.9.0 | Markdown export and import |
-| v1.10.0 | Tablet layout |
-| **v2.0.0** | **Material You — and every visual change that was parked for it** |
+| **v2.0.0** ✅ | Wallpaper colours for the chrome, the parked visual pass, share-into-Notepad, `#tags`, a home-screen widget. Shipped. |
+| v2.1.0 | Tablet two-pane layout and camera capture |
+| v2.2.0 | Markdown export and import |
 
 ### Decision log — the look
 
@@ -39,10 +38,10 @@ no Play-ready signing, no encryption of the stored file (or of attachments).
   (playful flat, neo-brutalist, soft gradient) were rejected: no outlines, no
   hard shadows, no gradients, no frosted cards. What shipped was spacing,
   radius and button padding only, plus Khmer type metrics.
-- **The rest of the visual refresh is deliberately parked until v2.0.0**, which
-  is where Material You (wallpaper-derived palette, dynamic colour, the newer
-  Material 3 component shapes) arrives. Doing a visible refresh before that
-  would mean redesigning the same screens twice.
+- **The rest of the visual refresh was parked until v2.0.0** and shipped in
+  v2.0.0: radii one step rounder, tags in the card's own ink, wallpaper colours
+  for the chrome only. The identity held — cream, paper colours, stickers, the
+  sun and the heart all unchanged.
 - A scale comparison of v1.3.1 vs v1.4.0 lives in `ui-refresh-lab/` if the
   question "what actually changed?" comes back.
 

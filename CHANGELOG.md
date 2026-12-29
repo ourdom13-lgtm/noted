@@ -2,6 +2,39 @@
 
 All notable changes to Notepad. Versions follow the GitHub release tags.
 
+## v2.0.0 — it takes what you throw at it, and it looks like your phone
+
+**Share into Notepad from anywhere, tag a note with a #word, keep the notes you care about
+on the home screen, and let the buttons wear your wallpaper's colours.**
+
+- **Share into Notepad.** Notepad now appears in other apps' share sheets. Share a photo,
+  several photos, a link or a paragraph from a browser, a messenger or a gallery and it
+  arrives as a new note with the pictures already inside it and the cursor where the
+  title goes. Text becomes the body, the first line becomes the title, and a link keeps
+  the page's name if the app sends one. Nothing is re-encoded and nothing has to be
+  downloaded twice: the files are copied into the note the same way the paperclip does it,
+  so they behave exactly like attachments you added yourself — including in backups.
+- **`#tags`.** Type `#angkor` anywhere in a note and it becomes a tag. Tags appear quietly
+  on the card in that note's own ink, and a shelf of them sits under the folders, most used
+  first. Tap a tag to filter, tap it again to clear. Tags filter on top of search rather
+  than replacing it, so "everything tagged work that mentions Monday" is one search away.
+  A tag is read out of your writing rather than saved separately, which means it can never
+  go stale: delete the word and the tag goes with it.
+- **Wallpaper colours.** Settings → Theme has a new switch, on Android 12 and newer. Turn
+  it on and buttons, sheets, chips and the search rail take their colour from your phone's
+  wallpaper. The paper does not change: a note keeps the colour you gave it, stickers stay
+  stickers, and the sun yellow and heart red keep their meaning. Below Android 12 the
+  switch is not shown at all, because there would be nothing to read.
+- **A home-screen widget.** Four notes on the home screen, pinned ones first, each with its
+  paper colour, plus a + that opens a new note without going through the grid. It follows
+  the app's theme, and shows how to start writing when it is empty.
+- **Smaller, sharper details.** Corner radii moved one step rounder across cards, sheets
+  and buttons; tags sit in the card's own ink instead of introducing a second palette.
+  Still no gradients, no hard shadows, no outlines, no glass.
+
+Two things are deliberately not in this release: the tablet two-pane layout and camera
+capture (both v2.1.0), and Markdown import/export (v2.2.0).
+
 ## v1.6.0 — photos and files inside a note
 
 **A note can hold pictures and documents, and a backup carries them out with it.**
