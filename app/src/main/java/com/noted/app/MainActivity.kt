@@ -325,12 +325,23 @@ private fun NotebookApp(
         }
     }
     // A release whose features all live behind doors has to say so once, or it looks
-    // like nothing happened. Shown per version, dismissed for good.
+    // like nothing happened. Two rules keep it from being noise: it is shown once per
+    // version, and only to someone who was already writing — a new install has no
+    // "before" to compare against, so the sheet would describe an app they have never
+    // seen. For them it is marked as read immediately.
     val version = remember { appVersion(model.getApplication()) }
-    var whatsNew by remember(version) {
-        mutableStateOf(model.book?.options?.seenWhatsNew != version)
+    var whatsNew by remember(version) { mutableStateOf(false) }
+    val book = model.book
+    LaunchedEffect(book, version) {
+        val current = model.book ?: return@LaunchedEffect
+        if (current.options.seenWhatsNew == version) return@LaunchedEffect
+        // Example notes are the ones the app writes for itself; anything else, or any
+        // folder, means this notebook has been lived in.
+        val established = current.notes.any { !it.example } || current.folders.isNotEmpty()
+        if (established) whatsNew = true
+        else model.options(current.options.copy(seenWhatsNew = version))
     }
-    if (whatsNew && model.book != null) {
+    if (whatsNew) {
         WhatsNewSheet(version) {
             whatsNew = false
             model.book?.let { model.options(it.options.copy(seenWhatsNew = version)) }
