@@ -1,0 +1,5 @@
+<resources>
+    <string name="widget_description">កំណត់ត្រារបស់អ្នកនៅលើអេក្រង់ដើម ជាមួយវិធីចាប់ផ្តើមកំណត់ត្រាថ្មី។</string>
+    <string name="widget_new_note">កំណត់ត្រាថ្មី</string>
+    <string name="widget_empty">មិនទាន់មានកំណត់ត្រា។ ចុច + ដើម្បីសរសេរ។</string>
+</resources>

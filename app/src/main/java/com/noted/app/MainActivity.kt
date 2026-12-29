@@ -115,6 +115,7 @@ import com.noted.app.ui.screens.LockScreen
 import com.noted.app.ui.screens.SettingsScreen
 import com.noted.app.ui.screens.Shelf
 import com.noted.app.notify.ReminderScheduler
+import com.noted.app.widget.NoteWidgetProvider
 import com.noted.app.security.AppLock
 import com.noted.app.ui.theme.AgonAppTheme
 import com.noted.app.viewmodel.NotesModel
@@ -148,6 +149,7 @@ class MainActivity : ComponentActivity() {
     private var leftAt = 0L
     private var wasAway = false
     private var pendingShare: IncomingShare? = null
+    private var quickAddNote by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -163,6 +165,7 @@ class MainActivity : ComponentActivity() {
         // A rotation re-delivers the same intent; only a share that has not been taken
         // in yet should make a note.
         pendingShare = if (savedInstanceState?.getBoolean(STATE_SHARED) == true) null else readShare(intent)
+        if (intent?.getBooleanExtra(NoteWidgetProvider.EXTRA_QUICK_ADD, false) == true) quickAddNote = newId()
         ReminderScheduler.ensureChannel(this)
         setContent {
             val model: NotesModel = viewModel()
@@ -199,7 +202,11 @@ class MainActivity : ComponentActivity() {
                     when {
                         !ready -> LoadingScreen(model)
                         lock.enabled && locked -> LockScreen(lock) { locked = false }
-                        else -> NotebookApp(model, pendingNoteId) { pendingNoteId = null }
+                        else -> NotebookApp(model, pendingNoteId, { pendingNoteId = null }, quickAddNote) {
+                            // Consumed once, so rotating the phone does not make a
+                            // second empty note.
+                            quickAddNote = null
+                        }
                     }
                 }
             }
@@ -261,6 +268,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         pendingNoteId = intent.getStringExtra(ReminderScheduler.EXTRA_NOTE)
+        if (intent.getBooleanExtra(NoteWidgetProvider.EXTRA_QUICK_ADD, false)) quickAddNote = newId()
         // A reminder tap and a share can both land in the same intent.
         readShare(intent)?.let { pendingShare = it }
     }
@@ -291,8 +299,22 @@ private fun originOf(entry: NavBackStackEntry): String? =
     runCatching { entry.toRoute<EditorRoute>().origin }.getOrNull()
 
 @Composable
-private fun NotebookApp(model: NotesModel, startNoteId: String?, onStartNoteShown: () -> Unit) {
+private fun NotebookApp(
+    model: NotesModel,
+    startNoteId: String?,
+    onStartNoteShown: () -> Unit,
+    quickAdd: String? = null,
+    onQuickAddShown: () -> Unit = {}
+) {
     val nav = rememberNavController()
+    // The widget's + opens an empty note in the editor, the same way the button in the
+    // app does, but without a detour through the grid.
+    LaunchedEffect(quickAdd) {
+        if (quickAdd != null) {
+            nav.navigate(EditorRoute(quickAdd, true)) { launchSingleTop = true }
+            onQuickAddShown()
+        }
+    }
     // A reminder notification opens straight into its note.
     LaunchedEffect(startNoteId) {
         if (startNoteId != null) {

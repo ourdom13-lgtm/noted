@@ -22,6 +22,8 @@ import com.noted.app.data.newId
 import com.noted.app.data.starterBook
 import com.noted.app.data.validFor
 import com.noted.app.notify.ReminderScheduler
+import com.noted.app.widget.NoteWidgetProvider
+import com.noted.app.widget.WidgetCache
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -89,6 +91,10 @@ class NotesModel(app: Application) : AndroidViewModel(app) {
                     // Every save re-syncs the alarms: new reminders get scheduled,
                     // cleared/trashed/past ones are cancelled.
                     ReminderScheduler.sync(getApplication(), snapshot.notes)
+                    // The widget is redrawn from a small snapshot rather than reading
+                    // the store itself, so it is refreshed here, on the same write.
+                    WidgetCache.write(getApplication(), snapshot)
+                    NoteWidgetProvider.refresh(getApplication())
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {

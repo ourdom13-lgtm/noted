@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widget is a small sheet of paper with four lines of writing on it, so it looks
+     like the app it belongs to rather than like a generic list. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@drawable/widget_panel"
+    android:padding="14dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingBottom="6dp">
+
+        <TextView
+            android:id="@+id/widget_heading"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/app_name"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:maxLines="1"
+            android:fontFamily="@font/dmsans_500" />
+
+        <TextView
+            android:id="@+id/widget_heading_new"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="+"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:paddingStart="14dp"
+            android:paddingEnd="4dp"
+            android:paddingBottom="2dp"
+            android:contentDescription="@string/widget_new_note"
+            android:fontFamily="@font/dmsans_500" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/widget_row_1"
+        style="@style/WidgetNoteRow">
+
+        <View
+            android:id="@+id/widget_dot_1"
+            style="@style/WidgetNoteDot" />
+
+        <TextView
+            android:id="@+id/widget_title_1"
+            style="@style/WidgetNoteTitle" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/widget_row_2"
+        style="@style/WidgetNoteRow">
+
+        <View
+            android:id="@+id/widget_dot_2"
+            style="@style/WidgetNoteDot" />
+
+        <TextView
+            android:id="@+id/widget_title_2"
+            style="@style/WidgetNoteTitle" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/widget_row_3"
+        style="@style/WidgetNoteRow">
+
+        <View
+            android:id="@+id/widget_dot_3"
+            style="@style/WidgetNoteDot" />
+
+        <TextView
+            android:id="@+id/widget_title_3"
+            style="@style/WidgetNoteTitle" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/widget_row_4"
+        style="@style/WidgetNoteRow">
+
+        <View
+            android:id="@+id/widget_dot_4"
+            style="@style/WidgetNoteDot" />
+
+        <TextView
+            android:id="@+id/widget_title_4"
+            style="@style/WidgetNoteTitle" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/widget_empty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/widget_empty"
+        android:textSize="13sp"
+        android:paddingTop="6dp"
+        android:fontFamily="@font/dmsans_400" />
+</LinearLayout>

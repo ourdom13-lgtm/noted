@@ -3,6 +3,7 @@ package com.noted.app.ui.theme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import com.noted.app.data.Paper
 
 val Ink = Color(0xFF1C1C1E)
@@ -26,3 +27,6 @@ private val nightPapers = listOf(
 @Composable
 fun Paper.shade(): Color = (if (LocalDark.current) nightPapers else dayPapers)[ordinal]
 fun Paper.swatch(): Color = dayPapers[ordinal]
+
+/** The same paper colour as an int, for places that are not Compose — the widget. */
+fun Paper.paperArgb(dark: Boolean): Int = (if (dark) nightPapers else dayPapers)[ordinal].toArgb()

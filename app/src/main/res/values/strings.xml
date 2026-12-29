@@ -1,3 +1,6 @@
 <resources>
     <string name="app_name">Notepad</string>
+    <string name="widget_description">Your notes on the home screen, with a way to start a new one.</string>
+    <string name="widget_new_note">New note</string>
+    <string name="widget_empty">No notes yet. Tap + to write one.</string>
 </resources>
