@@ -135,7 +135,21 @@ private val packs: Map<ThemePack, Pack> = mapOf(
 /** The dot a pack shows in Settings. */
 fun ThemePack.swatch(): Color = packs.getValue(this).accent
 
-private fun readableOn(colour: Color): Color = if (colour.luminance() > 0.55f) Ink else Color.White
+/** WCAG-style contrast ratio, so "which text colour" is a measurement and not a guess. */
+private fun contrast(a: Color, b: Color): Float {
+    val la = a.luminance() + 0.05f
+    val lb = b.luminance() + 0.05f
+    return if (la > lb) la / lb else lb / la
+}
+
+/**
+ * Whichever of ink and white actually contrasts more with this colour. A mid-tone accent —
+ * which is exactly what a darkened pack produces at night — has no obvious answer by eye,
+ * and the luminance-cutoff version of this picked white for tones where ink was nearly
+ * three times better.
+ */
+private fun readableOn(colour: Color): Color =
+    if (contrast(Ink, colour) >= contrast(Color.White, colour)) Ink else Color.White
 
 /**
  * A pack built from its four numbers. Light and dark are derived from the same accent so
