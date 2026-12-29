@@ -68,13 +68,13 @@ fun notedTypography(): Typography = Typography(
     headlineSmall = face(24, 31, FontWeight.Bold, -.8f),
     titleLarge = face(22, 27, FontWeight.Bold, -.75f),
     titleMedium = face(18, 24, FontWeight.Bold, -.4f),
-    titleSmall = face(15.5f, 22, FontWeight.SemiBold, -.2f),
-    bodyLarge = face(17.5f, 27, FontWeight.Normal, -.1f),
-    bodyMedium = face(15.5f, 22, FontWeight.Normal, -.1f),
-    bodySmall = face(13.5f, 19, FontWeight.Medium, -.08f),
-    labelLarge = face(14.5f, 20, FontWeight.SemiBold, -.16f),
-    labelMedium = face(12.5f, 17, FontWeight.Medium, -.1f),
-    labelSmall = face(11.5f, 15, FontWeight.SemiBold, -.06f)
+    titleSmall = face(16, 22, FontWeight.SemiBold, -.2f),
+    bodyLarge = face(17, 27, FontWeight.Normal, -.1f),
+    bodyMedium = face(15, 22, FontWeight.Normal, -.1f),
+    bodySmall = face(14, 19, FontWeight.Medium, -.08f),
+    labelLarge = face(15, 20, FontWeight.SemiBold, -.16f),
+    labelMedium = face(13, 17, FontWeight.Medium, -.1f),
+    labelSmall = face(12, 15, FontWeight.SemiBold, -.06f)
 )
 
 private val light = lightColorScheme(

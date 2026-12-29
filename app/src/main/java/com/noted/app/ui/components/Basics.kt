@@ -92,7 +92,6 @@ import com.noted.app.data.Sticker
 import com.noted.app.ui.theme.Ink
 import com.noted.app.ui.theme.Sun
 
-@Composable
 /**
  * The one spacing scale, v2.1. Every gap in the app is a multiple of four, and these are
  * the only steps used, so screens that were drawn months apart still line up.
@@ -106,6 +105,7 @@ object Space {
     val xxl = 32.dp
 }
 
+@Composable
 fun pageMargin(): Dp {
     val width = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
     return when {
