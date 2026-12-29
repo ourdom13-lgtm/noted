@@ -1,5 +1,6 @@
 package com.noted.app.ui.screens
 
+import com.noted.app.data.appVersion
 import com.noted.app.data.tr
 import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -56,6 +57,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import android.os.Build
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.noted.app.R
@@ -96,6 +98,9 @@ private enum class LockStep { Enable, Confirm, Disable, ChangeVerify, ChangeNew,
 fun SettingsScreen(book: Notebook, model: NotesModel, onTrash: () -> Unit) {
     val prefs = book.options
     val context = LocalContext.current
+    // Quoted on the wallpaper row, so a phone that cannot do wallpaper colours says
+    // which Android it is running instead of showing nothing at all.
+    val androidVersion = remember { Build.VERSION.RELEASE ?: "?" }
     val lock = remember { AppLock.get(context) }
     val scope = rememberCoroutineScope()
     var panel by rememberSaveable { mutableStateOf<Panel?>(null) }
@@ -250,7 +255,12 @@ fun SettingsScreen(book: Notebook, model: NotesModel, onTrash: () -> Unit) {
                 Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                     Image(painterResource(R.drawable.noted_logo), null, Modifier.size(28.dp))
                     Spacer(Modifier.width(10.dp))
-                    Text(tr("Notes are saved on this device"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Column {
+                        Text(tr("Notes are saved on this device"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        // So "did the update install?" has an answer inside the app.
+                        Text("Notepad " + appVersion(LocalContext.current), style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .75f))
+                    }
                 }
             }
         }
@@ -258,21 +268,30 @@ fun SettingsScreen(book: Notebook, model: NotesModel, onTrash: () -> Unit) {
     when (panel) {
         Panel.Theme -> NotedSheet({ panel = null }) {
             SheetTitle(tr("Theme"), { panel = null })
-            // Android 12 and newer only: below that there is no wallpaper palette to
-            // read, and the row would be a switch that does nothing.
-            if (wallpaperColoursAvailable) {
-                ActionRow(tr("Wallpaper colours"), Icons.Outlined.Palette, trailing = {
-                    Switch(checked = prefs.materialYou, onCheckedChange = null, colors = SwitchDefaults.colors(
-                        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                        checkedTrackColor = MaterialTheme.colorScheme.primary))
-                }) { model.options(prefs.copy(materialYou = !prefs.materialYou)) }
-                Text(
-                    tr("Buttons and sheets take their colour from your wallpaper. The paper keeps its ten colours, so a note still looks like itself."),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 6.dp, end = 6.dp, bottom = 12.dp)
-                )
+            // Shown on every phone, because a row that is simply absent cannot tell you
+            // why it is absent. Below Android 12 it is not a switch at all: it says what
+            // this phone has instead, and offers nothing that would not work.
+            ActionRow(
+                tr("Wallpaper colours"), Icons.Outlined.Palette,
+                trailing = if (wallpaperColoursAvailable) {
+                    {
+                        Switch(checked = prefs.materialYou, onCheckedChange = null, colors = SwitchDefaults.colors(
+                            checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                            checkedTrackColor = MaterialTheme.colorScheme.primary))
+                    }
+                } else {
+                    { Value(androidVersion) }
+                }
+            ) {
+                if (wallpaperColoursAvailable) model.options(prefs.copy(materialYou = !prefs.materialYou))
             }
+            Text(
+                if (wallpaperColoursAvailable) tr("Buttons and sheets take their colour from your wallpaper. The paper keeps its ten colours, so a note still looks like itself.")
+                else tr("Needs Android 12. This phone has") + " Android " + androidVersion + ".",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 6.dp, end = 6.dp, bottom = 12.dp)
+            )
             Appearance.entries.forEach { choice ->
                 val selected = prefs.appearance == choice
                 val image = when (choice) {

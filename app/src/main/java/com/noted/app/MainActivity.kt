@@ -104,6 +104,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.noted.app.data.Appearance
 import com.noted.app.data.Notebook
+import com.noted.app.data.appVersion
 import com.noted.app.data.newId
 import com.noted.app.ui.components.Dock
 import com.noted.app.ui.components.DockTab
@@ -117,6 +118,7 @@ import com.noted.app.ui.screens.Shelf
 import com.noted.app.notify.ReminderScheduler
 import com.noted.app.widget.NoteWidgetProvider
 import com.noted.app.security.AppLock
+import com.noted.app.ui.components.WhatsNewSheet
 import com.noted.app.ui.theme.AgonAppTheme
 import com.noted.app.viewmodel.NotesModel
 import kotlinx.coroutines.flow.collectLatest
@@ -320,6 +322,18 @@ private fun NotebookApp(
         if (startNoteId != null) {
             nav.navigate(EditorRoute(startNoteId)) { launchSingleTop = true }
             onStartNoteShown()
+        }
+    }
+    // A release whose features all live behind doors has to say so once, or it looks
+    // like nothing happened. Shown per version, dismissed for good.
+    val version = remember { appVersion(model.getApplication()) }
+    var whatsNew by remember(version) {
+        mutableStateOf(model.book?.options?.seenWhatsNew != version)
+    }
+    if (whatsNew && model.book != null) {
+        WhatsNewSheet(version) {
+            whatsNew = false
+            model.book?.let { model.options(it.options.copy(seenWhatsNew = version)) }
         }
     }
     val snack = remember { SnackbarHostState() }

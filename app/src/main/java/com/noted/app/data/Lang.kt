@@ -56,6 +56,20 @@ object Lang {
 
         // ---- v2.0
         "Wallpaper colours" to "ពណ៌ផ្ទាំងផ្ទៃ",
+        "What’s new" to "អ្វីថ្មី",
+        "Got it" to "យល់ព្រម",
+        "Share into Notepad" to "ចែករំលែកចូលក្នុង Notepad",
+        "In another app, tap Share and choose Notepad. A photo, several photos, a link or a paragraph arrives as a new note, pictures already inside." to
+            "នៅក្នុងកម្មវិធីផ្សេង ចុច ចែករំលែក រួចជ្រើស Notepad។ រូបថត ឬអត្ថបទ នឹងក្លាយជាកំណត់ត្រាថ្មី ដោយរូបថតនៅខាងក្នុងរួចហើយ។",
+        "#tags" to "#ស្លាក",
+        "Type a #word in any note and it becomes a tag. Tags sit on the card and in a shelf under your folders, and they filter on top of search." to
+            "វាយ #ពាក្យ នៅក្នុងកំណត់ត្រា វានឹងក្លាយជាស្លាក។ ស្លាកបង្ហាញលើកាត និងនៅក្រោមថត ហើយច្រោះបានជាមួយការស្វែងរក។",
+        "Settings → Theme → Wallpaper colours. Buttons and sheets take their colour from your wallpaper; the paper keeps its ten colours." to
+            "ការកំណត់ → រូបរាង → ពណ៌ផ្ទាំងផ្ទៃ។ ប៊ូតុង និងសន្លឹកយកពណ៌ពីផ្ទាំងផ្ទៃ តែក្រដាសនៅរក្សាពណ៌ទាំង 10។",
+        "A home screen widget" to "វីដជេតលើអេក្រង់ដើម",
+        "Long-press the home screen → Widgets → Notepad. Four notes, pinned ones first, and a + that opens a new note." to
+            "ចុចឲ្យយូរលើអេក្រង់ដើម → វីដជេត → Notepad។ កំណត់ត្រា 4 ដែលខ្លួនខ្ទាស់មុន និង + សម្រាប់កំណត់ត្រាថ្មី។",
+        "Needs Android 12. This phone has" to "ត្រូវការ Android 12។ ទូរសព្ទនេះមាន",
         "Nothing tagged yet" to "មិនទាន់មានស្លាក",
         "No note on this shelf carries that tag." to "គ្មានកំណត់ត្រាណាមានស្លាកនេះទេ។",
         "Show all tags" to "បង្ហាញស្លាកទាំងអស់",
@@ -228,7 +242,6 @@ object Lang {
         "Notepad is locked" to "Notepad ត្រូវបានចាក់សោ",
         "Forgot your PIN?" to "ភ្លេចលេខកូដ?",
         "Forgotten PIN" to "ភ្លេចលេខកូដ",
-        "Got it" to "យល់ហើយ",
         "Note titles in notifications" to "ចំណងជើងកំណត់ត្រាក្នុងការជូនដំណឹង",
         "One more time" to "ម្ដងទៀត",
         "Too many attempts" to "ព្យាយាមច្រើនពេក",

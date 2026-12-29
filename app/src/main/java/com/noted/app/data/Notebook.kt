@@ -40,12 +40,19 @@ enum class Appearance(val label: String) { System("System"), Light("Light"), Dar
 @Serializable
 enum class Order(val label: String) { Edited("Last edited"), Created("Date created"), Title("Title") }
 
+/** The version name of the running app, e.g. "2.0.1". */
+fun appVersion(context: android.content.Context): String = runCatching {
+    context.packageManager.getPackageInfo(context.packageName, 0).versionName
+}.getOrNull().orEmpty().ifEmpty { "2.0" }
+
 @Serializable
 data class Options(
     val appearance: Appearance = Appearance.System,
     /** Android 12+: take the accent and surfaces from the wallpaper. The paper keeps
      *  its own ten colours either way — the notes are the identity, not the chrome. */
     val materialYou: Boolean = false,
+    /** The version whose "what's new" sheet has been read; empty on a fresh notebook. */
+    val seenWhatsNew: String = "",
     val grid: Boolean = true,
     val sort: Order = Order.Edited,
     val descending: Boolean = true,

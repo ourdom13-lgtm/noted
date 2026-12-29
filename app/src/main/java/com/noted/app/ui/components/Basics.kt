@@ -116,10 +116,13 @@ fun RowScope.PageTitle(title: String) {
 }
 
 @Composable
-fun PillButton(text: String, onClick: () -> Unit, icon: ImageVector? = null, enabled: Boolean = true) {
+fun PillButton(
+    text: String, onClick: () -> Unit, icon: ImageVector? = null, enabled: Boolean = true,
+    modifier: Modifier = Modifier
+) {
     val interactions = remember { MutableInteractionSource() }
     Button(onClick = onClick, enabled = enabled, shape = CircleShape,
-        modifier = Modifier.pressScale(interactions, enabled = enabled),
+        modifier = modifier.pressScale(interactions, enabled = enabled),
         interactionSource = interactions,
         contentPadding = PaddingValues(horizontal = 19.dp, vertical = 12.dp)) {
         if (icon != null) {
