@@ -225,12 +225,6 @@ class MainActivity : ComponentActivity() {
         wasAway = true
     }
 
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        readShare(intent)?.let { pendingShare = it }
-    }
-
     /**
      * What another app handed over. Only SEND and SEND_MULTIPLE are accepted, and only
      * when they carry something — an empty share should not open an empty note.
@@ -267,6 +261,8 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         pendingNoteId = intent.getStringExtra(ReminderScheduler.EXTRA_NOTE)
+        // A reminder tap and a share can both land in the same intent.
+        readShare(intent)?.let { pendingShare = it }
     }
 }
 
