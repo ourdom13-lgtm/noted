@@ -77,6 +77,7 @@ import com.noted.app.ui.components.PinSheet
 import com.noted.app.ui.components.SheetTitle
 import com.noted.app.ui.components.ViewOptionsSheet
 import com.noted.app.ui.components.pageMargin
+import com.noted.app.ui.theme.wallpaperColoursAvailable
 import com.noted.app.ui.theme.Ink
 import com.noted.app.ui.theme.Sun
 import com.noted.app.ui.theme.swatch
@@ -257,6 +258,21 @@ fun SettingsScreen(book: Notebook, model: NotesModel, onTrash: () -> Unit) {
     when (panel) {
         Panel.Theme -> NotedSheet({ panel = null }) {
             SheetTitle(tr("Theme"), { panel = null })
+            // Android 12 and newer only: below that there is no wallpaper palette to
+            // read, and the row would be a switch that does nothing.
+            if (wallpaperColoursAvailable) {
+                ActionRow(tr("Wallpaper colours"), Icons.Outlined.Palette, trailing = {
+                    Switch(checked = prefs.materialYou, onCheckedChange = null, colors = SwitchDefaults.colors(
+                        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                        checkedTrackColor = MaterialTheme.colorScheme.primary))
+                }) { model.options(prefs.copy(materialYou = !prefs.materialYou)) }
+                Text(
+                    tr("Buttons and sheets take their colour from your wallpaper. The paper keeps its ten colours, so a note still looks like itself."),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 6.dp, end = 6.dp, bottom = 12.dp)
+                )
+            }
             Appearance.entries.forEach { choice ->
                 val selected = prefs.appearance == choice
                 val image = when (choice) {

@@ -148,6 +148,46 @@ class NotesModel(app: Application) : AndroidViewModel(app) {
 
     fun notifyUser(text: String) { messages.trySend(Notice(text)) }
 
+    /**
+     * A note built out of something the writer shared from another app.
+     *
+     * Text becomes the body, the first line becomes the title unless the sharing app
+     * sent a subject, and every attached picture or file is copied into the note the
+     * same way the paperclip does it — so a shared photo behaves exactly like a picked
+     * one, including in backups.
+     */
+    fun createFromShare(subject: String?, text: String?, uris: List<Uri>, onCreated: (String) -> Unit) {
+        viewModelScope.launch {
+            val context = getApplication<Application>()
+            val copied = withContext(Dispatchers.IO) { uris.mapNotNull { Attachments.copyIn(context, it) } }
+            val body = text?.trim().orEmpty()
+            val lines = body.lines()
+            val title = subject?.trim()?.takeIf { it.isNotEmpty() }
+                ?: lines.firstOrNull { it.isNotBlank() }?.trim()?.take(80).orEmpty()
+            // When a subject arrived, the whole text is body; otherwise the first line
+            // became the title and should not be repeated underneath it.
+            val rest = if (subject != null) body else {
+                val at = lines.indexOfFirst { it.trim() == title }
+                lines.drop(at + 1).joinToString("\n").trim()
+            }
+            val note = Note(
+                title = title,
+                body = rest,
+                attachments = copied,
+                paper = book?.options?.defaultColor ?: com.noted.app.data.Paper.Butter
+            )
+            save(note)
+            notifyUser(
+                when {
+                    copied.isNotEmpty() && copied.size == 1 -> tr("Saved from another app, with 1 attachment")
+                    copied.size > 1 -> tr("Saved from another app, with attachments")
+                    else -> tr("Saved from another app")
+                }
+            )
+            onCreated(note.id)
+        }
+    }
+
     fun options(value: Options) { book?.let { change(it.copy(options = value)) } }
 
     fun save(note: Note, touch: Boolean = true, draft: Boolean = false) {

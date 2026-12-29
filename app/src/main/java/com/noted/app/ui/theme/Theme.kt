@@ -1,15 +1,21 @@
 package com.noted.app.ui.theme
 
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -101,17 +107,54 @@ private val dark = darkColorScheme(
     error = Color(0xFFFF8D92), surfaceTint = Color.Transparent
 )
 
+/**
+ * Radius scale, v2.0: one step rounder than v1 so cards, sheets and buttons read as the
+ * same family. Values are deliberately close to the old ones — this is a refresh, not a
+ * redesign, and nothing here adds a shadow, an outline or a gradient.
+ */
 @Composable
-fun AgonAppTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+private fun refreshShapes(): Shapes = Shapes(
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(22.dp),
+    large = RoundedCornerShape(26.dp),
+    extraLarge = RoundedCornerShape(32.dp)
+)
+
+/** True when the phone can hand out wallpaper colours at all. */
+val wallpaperColoursAvailable: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
+/**
+ * The scheme the app draws with.
+ *
+ * Cream is the app, so it stays the default and the fallback. Wallpaper colours replace
+ * the *chrome* — buttons, sheets, the search rail, chips — and nothing else: the ten
+ * paper colours are chosen by the writer and must not be recoloured by a wallpaper, or
+ * the whole point of colouring a note disappears. Sun and Heart keep their meaning in
+ * both schemes for the same reason.
+ */
+@Composable
+private fun notedScheme(darkTheme: Boolean, wallpaperColours: Boolean): ColorScheme {
+    val context = LocalContext.current
+    if (!wallpaperColours || !wallpaperColoursAvailable) return if (darkTheme) dark else light
+    // Sun and Heart are used as constants everywhere, never through the scheme, so
+    // taking the wallpaper's palette wholesale cannot recolour a reminder or a
+    // favourite — they keep their meaning in both themes.
+    return if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+}
+
+@Composable
+fun AgonAppTheme(
+    darkTheme: Boolean = isSystemInDarkTheme(),
+    wallpaperColours: Boolean = false,
+    content: @Composable () -> Unit
+) {
+    val scheme = notedScheme(darkTheme, wallpaperColours)
     CompositionLocalProvider(LocalDark provides darkTheme) {
         MaterialTheme(
-            colorScheme = if (darkTheme) dark else light,
+            colorScheme = scheme,
             typography = notedTypography(),
-            shapes = Shapes(
-                extraSmall = RoundedCornerShape(9.dp), small = RoundedCornerShape(13.dp),
-                medium = RoundedCornerShape(20.dp), large = RoundedCornerShape(24.dp),
-                extraLarge = RoundedCornerShape(30.dp)
-            ),
+            shapes = refreshShapes(),
             content = content
         )
     }

@@ -43,6 +43,9 @@ enum class Order(val label: String) { Edited("Last edited"), Created("Date creat
 @Serializable
 data class Options(
     val appearance: Appearance = Appearance.System,
+    /** Android 12+: take the accent and surfaces from the wallpaper. The paper keeps
+     *  its own ten colours either way — the notes are the identity, not the chrome. */
+    val materialYou: Boolean = false,
     val grid: Boolean = true,
     val sort: Order = Order.Edited,
     val descending: Boolean = true,

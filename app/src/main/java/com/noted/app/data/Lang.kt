@@ -54,6 +54,11 @@ object Lang {
         "Pinned notes always come first." to "កំណត់ត្រាដែលខ្ទាស់នឹងនៅមុនគេ។",
 
 
+        // ---- v2.0
+        "Wallpaper colours" to "ពណ៌ផ្ទាំងផ្ទៃ",
+        "Buttons and sheets take their colour from your wallpaper. The paper keeps its ten colours, so a note still looks like itself." to
+            "ប៊ូតុង និងសន្លឹកនឹងយកពណ៌ពីផ្ទាំងផ្ទៃរបស់អ្នក។ ក្រដាសនៅរក្សាពណ៌ទាំង 10 ដូចដើម។",
+
         // ---- attachments (v1.6)
         "Attach" to "ភ្ជាប់",
         "Attachments" to "ឯកសារភ្ជាប់",

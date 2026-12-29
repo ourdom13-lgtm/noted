@@ -26,6 +26,7 @@ import com.noted.app.data.Lang
 import com.noted.app.data.Language
 import com.noted.app.data.tr
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.WindowManager
@@ -124,6 +125,14 @@ import kotlinx.serialization.Serializable
 // a cold start and always needs the PIN again.
 private val PROCESS_ID: String = java.util.UUID.randomUUID().toString()
 private const val STATE_PROCESS = "lock-process"
+private const val STATE_SHARED = "share-handled"
+
+/** Something another app handed to Notepad: words, pictures, files, or a mix. */
+private data class IncomingShare(
+    val subject: String?,
+    val text: String?,
+    val uris: List<Uri>
+)
 private const val STATE_UNLOCKED = "unlocked"
 
 class MainActivity : ComponentActivity() {
@@ -138,6 +147,7 @@ class MainActivity : ComponentActivity() {
     // When the app last went to the background, and whether it has been away.
     private var leftAt = 0L
     private var wasAway = false
+    private var pendingShare: IncomingShare? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -150,11 +160,15 @@ class MainActivity : ComponentActivity() {
         val sameProcess = savedInstanceState?.getString(STATE_PROCESS) == PROCESS_ID
         locked = lock.enabled && !(sameProcess && savedInstanceState?.getBoolean(STATE_UNLOCKED) == true)
         pendingNoteId = intent?.getStringExtra(ReminderScheduler.EXTRA_NOTE)
+        // A rotation re-delivers the same intent; only a share that has not been taken
+        // in yet should make a note.
+        pendingShare = if (savedInstanceState?.getBoolean(STATE_SHARED) == true) null else readShare(intent)
         ReminderScheduler.ensureChannel(this)
         setContent {
             val model: NotesModel = viewModel()
             val ready by remember(model) { derivedStateOf { model.book != null } }
             val appearance by remember(model) { derivedStateOf { model.book?.options?.appearance } }
+            val wallpaper by remember(model) { derivedStateOf { model.book?.options?.materialYou == true } }
             // Language first: every string below reads it.
             val language = model.book?.options?.language ?: Language.System
             if (Lang.mode != language) Lang.mode = language
@@ -172,7 +186,15 @@ class MainActivity : ComponentActivity() {
             // While the lock is on, Noted is hidden from the recent-apps
             // preview so the last note isn't readable in the switcher.
             LaunchedEffect(lock.enabled) { applyPrivacyFlag() }
-            AgonAppTheme(darkTheme = dark) {
+            var share by remember { mutableStateOf(pendingShare) }
+            LaunchedEffect(ready, share) {
+                val incoming = share ?: return@LaunchedEffect
+                if (!ready) return@LaunchedEffect
+                share = null
+                pendingShare = null
+                model.createFromShare(incoming.subject, incoming.text, incoming.uris) { id -> pendingNoteId = id }
+            }
+            AgonAppTheme(darkTheme = dark, wallpaperColours = wallpaper) {
                 Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
                     when {
                         !ready -> LoadingScreen(model)
@@ -203,8 +225,35 @@ class MainActivity : ComponentActivity() {
         wasAway = true
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        readShare(intent)?.let { pendingShare = it }
+    }
+
+    /**
+     * What another app handed over. Only SEND and SEND_MULTIPLE are accepted, and only
+     * when they carry something — an empty share should not open an empty note.
+     */
+    @Suppress("DEPRECATION")
+    private fun readShare(intent: Intent?): IncomingShare? {
+        val action = intent?.action ?: return null
+        if (action != Intent.ACTION_SEND && action != Intent.ACTION_SEND_MULTIPLE) return null
+        val text = intent.getStringExtra(Intent.EXTRA_TEXT)
+            ?: intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+        val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT)
+        val uris: List<Uri> = if (action == Intent.ACTION_SEND_MULTIPLE) {
+            intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM).orEmpty()
+        } else {
+            listOfNotNull(intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM))
+        }
+        if (text.isNullOrBlank() && uris.isEmpty()) return null
+        return IncomingShare(subject, text, uris)
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_SHARED, true)
         outState.putString(STATE_PROCESS, PROCESS_ID)
         outState.putBoolean(STATE_UNLOCKED, lock.enabled && !locked)
     }
