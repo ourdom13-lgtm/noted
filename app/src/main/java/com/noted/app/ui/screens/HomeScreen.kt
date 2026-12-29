@@ -276,14 +276,14 @@ fun HomeScreen(
  * control, and tapping the active tag is how you get out of it.
  */
 @Composable
-private fun TagShelf(tags: List<Pair<String, Int>>, selected: String?, onSelect: (String) -> Unit) {
+private fun TagShelf(tags: List<Pair<String, Int>>, selectedTag: String?, onSelect: (String) -> Unit) {
     val colors = MaterialTheme.colorScheme
     LazyRow(
         contentPadding = PaddingValues(horizontal = pageMargin()),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         items(tags, key = { it.first }) { (name, count) ->
-            val active = selected == name
+            val active = selectedTag == name
             val bg by animateColorAsState(if (active) colors.primary else colors.background, tween(160), label = "Tag fill")
             val fg by animateColorAsState(if (active) colors.onPrimary else colors.onSurfaceVariant, tween(160), label = "Tag text")
             Row(

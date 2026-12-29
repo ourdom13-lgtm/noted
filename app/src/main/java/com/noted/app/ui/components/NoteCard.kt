@@ -231,7 +231,6 @@ private fun ChecklistPreview(note: Note, style: TextStyle, ink: Color, active: B
         color = ink.copy(alpha = .7f), modifier = Modifier.padding(top = 5.dp))
 }
 
-@Composable
 /**
  * The tags on a card. Drawn in the note's own ink at low opacity rather than in a
  * separate colour: a card is already a piece of coloured paper, and a second palette on
