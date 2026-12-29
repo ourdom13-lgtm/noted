@@ -1,6 +1,6 @@
 # Roadmap
 
-Current release: **v1.4.0** (Khmer + a light layout refresh) (`com.noted.app`, minSdk 24, targetSdk 36). See
+Current release: **v1.5.0** (calm motion, owned gestures, Khmer stickers) (`com.noted.app`, minSdk 24, targetSdk 36). See
 [CHANGELOG.md](CHANGELOG.md) for what shipped and when.
 
 ## Where the app stands today
@@ -9,7 +9,7 @@ Everything below already works, offline, on-device:
 
 | Area | What exists |
 | --- | --- |
-| Notes | title + rich body (bold / italic / underline / strikethrough as character ranges), 10 paper colours, 13 sticker illustrations |
+| Notes | title + rich body (bold / italic / underline / strikethrough as character ranges), 10 paper colours, 27 sticker illustrations (everyday + Khmer) |
 | Checklists | task items inside a note, tap to tick, progress previews on cards |
 | Organising | folders with colour tints, pin to top, favourites shelf, search across titles/bodies/tasks |
 | Safety | soft delete with trash + restore, permanent delete, undo/redo inside the editor, JSON backup export & restore via the system file picker, optional 4-digit PIN app lock |
@@ -25,11 +25,12 @@ layout, no Play-ready signing, no encryption of the stored file.
 | Version | What ships |
 | --- | --- |
 | **v1.4.0** ✅ | Khmer localisation (178 strings, Koh Santepheap bundled) + a light spacing/radius/button refresh. Shipped. |
-| v1.5.0 | Images and attachments |
-| v1.6.0 | `#tags` |
-| v1.7.0 | Home-screen widget |
-| v1.8.0 | Markdown export and import |
-| v1.9.0 | Tablet layout |
+| **v1.5.0** ✅ | Motion rebuilt on springs, gestures the finger owns, fourteen new stickers including a Khmer set. Shipped — stickers only; images moved out. |
+| v1.6.0 | Images and attachments |
+| v1.7.0 | `#tags` |
+| v1.8.0 | Home-screen widget |
+| v1.9.0 | Markdown export and import |
+| v1.10.0 | Tablet layout |
 | **v2.0.0** | **Material You — and every visual change that was parked for it** |
 
 ### Decision log — the look
@@ -151,3 +152,9 @@ Everything below was picked to be built, in this order:
 
 Each release is built by the same workflow, smoke-tested on a phone, and tagged
 so the previous version stays downloadable.
+
+### Version numbers
+
+Major for a change to the app itself, minor for features, patch for fixes only. The
+same rule as Inkwell — see `VERSIONING.md`. A release with a new thing and a fix in it
+is a minor, because the patch position is reserved for fixes alone.

@@ -1,4 +1,8 @@
-## 1.5.0
+# Changelog
+
+All notable changes to Notepad. Versions follow the GitHub release tags.
+
+## v1.5.0 — the official release
 
 **The official release: calm motion, gestures the finger owns, and a Khmer sticker set.**
 
@@ -19,35 +23,6 @@ Stickers — fourteen new, all hand-authored vector art in the existing flat sty
   Pagoda.
 - The picker is now grouped into Everyday and Khmer and scrolls inside a fixed
   height. All fourteen labels are translated into Khmer.
-
-# Changelog
-
-All notable changes to Noted. Versions follow the GitHub release tags.
-
-## v1.5.0 — in progress (images + motion)
-
-### Motion, part 1 (in `v1.5.0-beta1`)
-- **One motion token file.** Every duration and spring now comes from
-  `ui/theme/Motion.kt`, tuned calm and weighty: nothing overshoots.
-- **Press response.** Cards and pill buttons dip 1.8 % under the finger with a
-  damped spring instead of only showing a ripple.
-- **Staggered entrance.** Notes rise 10 dp and fade in one after another on the
-  first show of a shelf — 28 ms apart, capped at six, and never replayed when you
-  scroll back up.
-- **Calmer navigation.** Screen changes travel a tenth of the width over a
-  longer ease-out, so a back gesture feels like it has mass.
-- **Respects "Remove animations".** With Android's animator scale at 0, every
-  entrance and press response is instant.
-
-### Motion, part 2
-- **Card grows into the editor.** Tapping a note grows the card itself into the
-  page instead of sliding a screen over the grid.
-- **Skeletons, not a spinner.** While the notebook opens, the app shows a sketch
-  of itself: paper-shaped blocks breathing in sequence.
-- **The tick draws itself.** Checking off a task fills the box with a small
-  overshoot, then draws the tick along both strokes.
-- **Wrong PIN shakes.** The dot row springs as dots fill, and a rejected code
-  shakes the row and turns it red.
 
 ## v1.4.0 — Khmer, and a quieter layout
 
@@ -189,21 +164,3 @@ All notable changes to Noted. Versions follow the GitHub release tags.
 - Recreated the 13 missing illustrations, logo, launcher icon and 8 DM Sans
   font files that the original source archive was missing.
 - GitHub Actions builds and publishes a signed APK for every `v*` tag.
-
-## 1.5.0-beta8
-
-**Gestures the finger owns, and frames that count themselves.**
-
-- **Edge-swipe back** on notes, folders and trash: a 24 dp strip from the left edge
-  drags the page with the finger, ticks once past the threshold (haptics), and hands
-  the release velocity to the spring either way. Dismisses on 32 % of the width or a
-  700 dp/s flick.
-- **Pull a new note back into the + button.** The header is the grabber: dragging
-  down runs the reveal backwards, 1:1 with the finger, so the paper shrinks toward
-  the button's measured rect and the writing fades out with it. Release past 32 % or
-  flick at 900 dp/s to put it back; release early and it springs back up from the
-  finger's velocity.
-- **Smoothness measurement.** `JankStats` tracks every frame in debug builds and logs
-  `screen / frames / janky % / p50 / p95 / worst` per 120 frames and on each screen
-  change. `adb logcat -s NotedJank`.
-
