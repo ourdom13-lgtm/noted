@@ -21,6 +21,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -155,6 +156,10 @@ fun NoteCard(
                     Spacer(Modifier.height(7.dp))
                     FileCount(note.documents, ink)
                 }
+                if (note.tags.isNotEmpty()) {
+                    Spacer(Modifier.height(9.dp))
+                    TagChips(note.tags, ink)
+                }
             } else {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -167,6 +172,10 @@ fun NoteCard(
                         if (note.documents.isNotEmpty()) {
                             Spacer(Modifier.height(6.dp))
                             FileCount(note.documents, ink)
+                        }
+                        if (note.tags.isNotEmpty()) {
+                            Spacer(Modifier.height(9.dp))
+                            TagChips(note.tags, 3, ink)
                         }
                     }
                     if (note.sticker != null) {
@@ -223,6 +232,30 @@ private fun ChecklistPreview(note: Note, style: TextStyle, ink: Color, active: B
 }
 
 @Composable
+/**
+ * The tags on a card. Drawn in the note's own ink at low opacity rather than in a
+ * separate colour: a card is already a piece of coloured paper, and a second palette on
+ * top of it would fight the paper.
+ */
+@Composable
+private fun TagChips(tags: List<String>, max: Int = 4, ink: Color) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        tags.take(max).forEach { tag ->
+            Text(
+                text = if (Lang.khmer()) tag else "#$tag",
+                style = MaterialTheme.typography.labelSmall,
+                color = ink.copy(alpha = .72f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(percent = 50))
+                    .background(ink.copy(alpha = .07f))
+                    .padding(horizontal = 8.dp, vertical = 3.dp)
+            )
+        }
+    }
+}
+
 private fun FileCount(documents: List<com.noted.app.data.Attachment>, ink: Color) {
     val label = if (Lang.khmer()) "${documents.size} ឯកសារ" else if (documents.size == 1) "1 file" else "${documents.size} files"
     Row(verticalAlignment = Alignment.CenterVertically) {

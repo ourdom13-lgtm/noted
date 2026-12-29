@@ -56,6 +56,12 @@ object Lang {
 
         // ---- v2.0
         "Wallpaper colours" to "ពណ៌ផ្ទាំងផ្ទៃ",
+        "Nothing tagged yet" to "មិនទាន់មានស្លាក",
+        "No note on this shelf carries that tag." to "គ្មានកំណត់ត្រាណាមានស្លាកនេះទេ។",
+        "Show all tags" to "បង្ហាញស្លាកទាំងអស់",
+        "Saved from another app" to "បានរក្សាទុកពីកម្មវិធីផ្សេង",
+        "Saved from another app, with 1 attachment" to "បានរក្សាទុកពីកម្មវិធីផ្សេង ជាមួយឯកសារ 1",
+        "Saved from another app, with attachments" to "បានរក្សាទុកពីកម្មវិធីផ្សេង ជាមួយឯកសារ",
         "Buttons and sheets take their colour from your wallpaper. The paper keeps its ten colours, so a note still looks like itself." to
             "ប៊ូតុង និងសន្លឹកនឹងយកពណ៌ពីផ្ទាំងផ្ទៃរបស់អ្នក។ ក្រដាសនៅរក្សាពណ៌ទាំង 10 ដូចដើម។",
 

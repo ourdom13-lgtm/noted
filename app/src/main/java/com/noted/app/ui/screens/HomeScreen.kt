@@ -113,6 +113,7 @@ fun HomeScreen(
     var viewSheet by rememberSaveable { mutableStateOf(false) }
     var emptyTrash by rememberSaveable { mutableStateOf(false) }
     var dueFilter by rememberSaveable { mutableStateOf<DueFilter?>(null) }
+    var tag by rememberSaveable { mutableStateOf<String?>(null) }
     var midnight by remember { mutableLongStateOf(dayStart()) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
@@ -125,8 +126,13 @@ fun HomeScreen(
     val arrived = remember(shelf, folderId) { mutableSetOf<String>() }
     val trash = shelf == Shelf.Trash
     val options = book.options
+    val tagShelf = remember(book.notes) { book.tagShelf() }
+    // A tag that no longer exists in any note cannot stay selected.
+    LaunchedEffect(tagShelf, tag) {
+        if (tag != null && tagShelf.none { it.first == tag }) tag = null
+    }
     val results = remember(
-        book.notes, book.folders, shelf, folderId, query, options.sort, options.descending, dueFilter, now, midnight
+        book.notes, book.folders, shelf, folderId, query, tag, options.sort, options.descending, dueFilter, now, midnight
     ) {
         val q = query.trim()
         val matches = book.notes.filter { note ->
@@ -135,7 +141,7 @@ fun HomeScreen(
                 Shelf.Favorites -> note.deleted == null && note.favorite
                 Shelf.Folder -> note.deleted == null && folderId == note.folderId
                 Shelf.Trash -> note.deleted != null
-            }) && note.matchesDue(dueFilter, now, midnight) &&
+            }) && (tag == null || note.tags.contains(tag)) && note.matchesDue(dueFilter, now, midnight) &&
                 (note.matches(q) || book.folder(note.folderId)?.name?.contains(q, true) == true)
         }
         when {
@@ -145,8 +151,8 @@ fun HomeScreen(
         }
     }
     var lastOrder by rememberSaveable { mutableStateOf("") }
-    LaunchedEffect(folderId, query, options.sort, options.descending, options.grid) {
-        val order = "$folderId/${options.sort}/${options.descending}/${options.grid}/$query"
+    LaunchedEffect(folderId, query, tag, options.sort, options.descending, options.grid) {
+        val order = "$folderId/${options.sort}/${options.descending}/${options.grid}/$query/$tag"
         if (lastOrder != order) { lastOrder = order; gridState.scrollToItem(0) }
     }
     fun closeSearch() { showSearch = false; query = "" }
@@ -191,10 +197,18 @@ fun HomeScreen(
             }
             if (shelf == Shelf.All && onFilter != null && book.folders.isNotEmpty() && !(shortWindow && showSearch)) {
                 FilterChips(book.folders, folderId, onFilter)
+                Spacer(Modifier.height(if (tagShelf.isEmpty() || shortWindow) 19.dp else 12.dp))
+            }
+            // The tag shelf sits under the folders because it is the second thing a
+            // writer reaches for, and it disappears the moment no note has a tag.
+            if (tagShelf.isNotEmpty() && !trash && !(shortWindow && showSearch)) {
+                TagShelf(tagShelf, tag) { picked -> tag = if (tag == picked) null else picked }
                 Spacer(Modifier.height(19.dp))
             }
             if (results.isEmpty()) {
                 when {
+                    tag != null -> EmptyState(tr("Nothing tagged yet"), tr("No note on this shelf carries that tag."),
+                        sticker = Sticker.Cat, buttonText = tr("Show all tags"), onClick = { tag = null })
                     query.isNotBlank() -> EmptyState(tr("No matches"), tr("Try another word or clear your search."),
                         sticker = Sticker.Cat, buttonText = tr("Clear search"), onClick = { query = "" })
                     trash -> EmptyState(tr("Trash is empty"), "Deleted notes will appear here until you permanently delete them.", sticker = Sticker.Daisy)
@@ -257,6 +271,42 @@ fun HomeScreen(
 }
 
 @Composable
+/**
+ * Tags, most used first. Same geometry as the folder chips so the two rows read as one
+ * control, and tapping the active tag is how you get out of it.
+ */
+@Composable
+private fun TagShelf(tags: List<Pair<String, Int>>, selected: String?, onSelect: (String) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = pageMargin()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        items(tags, key = { it.first }) { (name, count) ->
+            val active = selected == name
+            val bg by animateColorAsState(if (active) colors.primary else colors.background, tween(160), label = "Tag fill")
+            val fg by animateColorAsState(if (active) colors.onPrimary else colors.onSurfaceVariant, tween(160), label = "Tag text")
+            Row(
+                Modifier.clip(CircleShape).background(bg)
+                    .border(1.dp, if (active) bg else colors.outlineVariant, CircleShape)
+                    .clickable(role = Role.Tab) { onSelect(name) }
+                    .semantics { selected = active }
+                    .heightIn(min = 34.dp).padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = if (Lang.khmer()) name else "#$name",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = fg,
+                    maxLines = 1
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(count.toString(), style = MaterialTheme.typography.labelSmall, color = fg.copy(alpha = .6f))
+            }
+        }
+    }
+}
+
 private fun FilterChips(folders: List<Folder>, selectedId: String?, onSelect: (String?) -> Unit) {
     val margin = pageMargin()
     BoxWithConstraints(Modifier.fillMaxWidth()) {

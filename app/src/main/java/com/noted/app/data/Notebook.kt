@@ -83,6 +83,13 @@ data class Note(
 ) {
     val hasContent: Boolean get() = title.isNotBlank() || body.isNotBlank() || sticker != null ||
         attachments.isNotEmpty() || tasks.any { it.text.isNotBlank() }
+    /**
+     * Tags are not a field the writer fills in — they are the `#words` already in the
+     * note. Keeping them derived means they can never drift from the text: delete the
+     * word and the tag is gone; undo it and the tag comes back.
+     */
+    val tags: List<String> get() = tagsIn(title + " " + body).take(6)
+
     val photos: List<Attachment> get() = attachments.filter { it.isImage }
     val documents: List<Attachment> get() = attachments.filterNot { it.isImage }
     val label: String get() = title.trim().ifEmpty { body.trim().lineSequence().firstOrNull().orEmpty().take(80) }
@@ -100,6 +107,29 @@ data class Note(
         attachments.any { it.name.contains(query, true) }
 }
 
+private val TAG = Regex("(?<![\\p{L}\\p{N}_#])#([\\p{L}\\p{N}_]{1,40})")
+
+/** #FFF, #1A2B3C and friends are colours, not tags. */
+private fun looksLikeColour(tag: String): Boolean =
+    tag.length in COLOUR_LENGTHS && tag.all { it in "0123456789abcdefABCDEF" }
+
+private val COLOUR_LENGTHS = setOf(3, 4, 6, 8)
+
+/**
+ * The tags in a piece of text.
+ *
+ * A tag needs at least one letter, so `#123` is a number and not a tag, and it must not
+ * read as a hex colour, so writing `#FFF` about a palette does not litter the shelf.
+ * Case is kept out of the way entirely — tags compare lowercased — but Khmer is
+ * unaffected because its letters have no case to begin with.
+ */
+fun tagsIn(text: String): List<String> = TAG.findAll(text)
+    .map { it.groupValues[1] }
+    .filter { tag -> tag.any { it.isLetter() } && !looksLikeColour(tag) }
+    .map { it.lowercase() }
+    .distinct()
+    .toList()
+
 @Serializable
 data class Notebook(
     val notes: List<Note> = emptyList(),
@@ -107,6 +137,16 @@ data class Notebook(
     val options: Options = Options()
 ) {
     fun note(id: String?): Note? = notes.firstOrNull { it.id == id }
+
+    /** Every tag in the notebook, most used first, with its count. */
+    fun tagShelf(): List<Pair<String, Int>> = notes
+        .filter { it.deleted == null }
+        .flatMap { it.tags }
+        .groupingBy { it }
+        .eachCount()
+        .entries
+        .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
+        .map { it.key to it.value }
     fun folder(id: String?): Folder? = folders.firstOrNull { it.id == id }
     val trashCount: Int get() = notes.count { it.deleted != null }
 }
